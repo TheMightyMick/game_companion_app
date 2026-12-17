@@ -4,6 +4,17 @@ import 'guides_provider.dart';
 import 'map_providers.dart';
 import 'wiki_providers.dart';
 
+bool _metadataMatches(dynamic value, String lowerQuery) {
+  if (value == null) return false;
+  if (value is Iterable) {
+    return value.any((element) => _metadataMatches(element, lowerQuery));
+  }
+  if (value is Map) {
+    return value.values.any((element) => _metadataMatches(element, lowerQuery));
+  }
+  return value.toString().toLowerCase().contains(lowerQuery);
+}
+
 final unifiedSearchResultsProvider = FutureProvider.family<List<SearchResultItem>, String>((ref, query) async {
   final lowerQuery = query.toLowerCase().trim();
   final results = <SearchResultItem>[];
@@ -15,7 +26,14 @@ final unifiedSearchResultsProvider = FutureProvider.family<List<SearchResultItem
   // Fetch map POIs
   final pois = await ref.watch(mapPoiProvider.future);
   for (final poi in pois) {
-    if (poi.name.toLowerCase().contains(lowerQuery) || poi.description.toLowerCase().contains(lowerQuery)) {
+    final matchesName = poi.name.toLowerCase().contains(lowerQuery);
+    final matchesDesc = poi.description.toLowerCase().contains(lowerQuery);
+    final matchesRegion =
+        poi.region?.toLowerCase().contains(lowerQuery) ?? false;
+    final matchesTags =
+        poi.tags.any((t) => t.toLowerCase().contains(lowerQuery));
+
+    if (matchesName || matchesDesc || matchesRegion || matchesTags) {
       results.add(SearchResultItem(
         title: poi.name,
         subtitle: poi.category,
@@ -33,8 +51,18 @@ final unifiedSearchResultsProvider = FutureProvider.family<List<SearchResultItem
     final matchesSubCat = item.subCategory?.toLowerCase().contains(lowerQuery) ?? false;
     final matchesLocations = item.spawnLocations.any((loc) => loc.toLowerCase().contains(lowerQuery));
     final matchesTips = item.acquisitionTips.any((tip) => tip.toLowerCase().contains(lowerQuery));
+    final matchesRegion =
+        item.region?.toLowerCase().contains(lowerQuery) ?? false;
+    final matchesMetadata =
+        item.metadata.values.any((v) => _metadataMatches(v, lowerQuery));
 
-    if (matchesTitle || matchesDesc || matchesSubCat || matchesLocations || matchesTips) {
+    if (matchesTitle ||
+        matchesDesc ||
+        matchesSubCat ||
+        matchesLocations ||
+        matchesTips ||
+        matchesRegion ||
+        matchesMetadata) {
       results.add(SearchResultItem(
         title: item.title,
         subtitle: item.category,
@@ -45,12 +73,7 @@ final unifiedSearchResultsProvider = FutureProvider.family<List<SearchResultItem
   }
 
   // Fetch guides
-  final guidesAsync = ref.watch(guidesProvider);
-  final guides = guidesAsync.valueOrNull ??
-      await ref.watch(guidesProvider.future).timeout(
-            const Duration(milliseconds: 50),
-            onTimeout: () => const [],
-          );
+  final guides = await ref.watch(guidesProvider.future);
   for (final guide in guides) {
     final matchesTitle = guide.title.toLowerCase().contains(lowerQuery);
     final matchesCategory = guide.category.toLowerCase().contains(lowerQuery);

@@ -1,0 +1,275 @@
+[
+  {
+    "id": "c6_vice_linen_shirt",
+    "title": "Ocean Drive Pastel Linen Shirt",
+    "category": "Clothing",
+    "subCategory": "Beach & Resort",
+    "stats": {
+      "Style Prestige": 0.82,
+      "Breathability": "Tropical Silk-Linen",
+      "Rarity": "Signature Vice"
+    },
+    "description": "Open-collar pastel resort shirt tailored in lightweight Leonida linen, a staple silhouette along Ocean Drive.",
+    "thumbnailUrl": "",
+    "price": 420,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_ocean_drive",
+    "locationPoiIds": [
+      "vc_clothing_ocean_drive",
+      "lk_clothing_key_largo"
+    ],
+    "spawnLocations": [
+      "Sands & Silk Boutique (Ocean Drive)",
+      "Conch Republic Outfitter (Leonida Keys)"
+    ],
+    "acquisitionTips": [
+      "Available in Coral, Flamingo Pink, Seafoam, and Midnight Black.",
+      "Pairs cleanly with white linen trousers or Key Largo boardshorts."
+    ],
+    "metadata": {
+      "styleCategory": "Beach & Resort",
+      "protagonist": "Jason & Lucia",
+      "slot": "Top",
+      "brand": "Sands & Silk"
+    }
+  },
+  {
+    "id": "c6_key_largo_swim",
+    "title": "Key Largo Reef Boardshorts",
+    "category": "Clothing",
+    "subCategory": "Beach & Resort",
+    "stats": {
+      "Style Prestige": 0.68,
+      "Fabric": "Quick-Dry Stretch"
+    },
+    "description": "Sun-faded island swim shorts built for Keys reef diving, jet-skiing, and boardwalk cruising.",
+    "thumbnailUrl": "",
+    "price": 195,
+    "currency": "USD",
+    "region": "Leonida Keys",
+    "relatedPoiId": "lk_clothing_key_largo",
+    "locationPoiIds": [
+      "lk_clothing_key_largo",
+      "vc_clothing_ocean_drive"
+    ],
+    "spawnLocations": [
+      "Conch Republic Outfitter (Leonida Keys)",
+      "Sands & Silk Boutique (Ocean Drive)"
+    ],
+    "acquisitionTips": [
+      "Stocked year-round at Conch Republic Outfitter in the Keys.",
+      "Automatically dries faster after exiting water activities."
+    ],
+    "metadata": {
+      "styleCategory": "Beach & Resort",
+      "protagonist": "Jason & Lucia",
+      "slot": "Bottom",
+      "brand": "Conch Republic"
+    }
+  },
+  {
+    "id": "c6_wynwood_hoodie",
+    "title": "Wynwood Neon Oversized Hoodie",
+    "category": "Clothing",
+    "subCategory": "Streetwear",
+    "stats": {
+      "Style Prestige": 0.76,
+      "Fit": "Relaxed Street"
+    },
+    "description": "Heavyweight cotton pullover featuring graffiti-inspired Vice City back embroidery and reflective sleeve piping.",
+    "thumbnailUrl": "",
+    "price": 310,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_ocean_drive",
+    "locationPoiIds": [
+      "vc_clothing_ocean_drive",
+      "vc_clothing_didier"
+    ],
+    "spawnLocations": [
+      "Sands & Silk Boutique (Ocean Drive)",
+      "Didier Sachs Starfish Plaza"
+    ],
+    "acquisitionTips": [
+      "Toggle the hood up or down from the quick Interaction Menu.",
+      "Helps blend into crowds during nighttime Vice City street meets."
+    ],
+    "metadata": {
+      "styleCategory": "Streetwear",
+      "protagonist": "Lucia & Jason",
+      "slot": "Top",
+      "brand": "Vice Supply"
+    }
+  },
+  {
+    "id": "c6_starfish_cargo_joggers",
+    "title": "Bayside Ripstop Street Cargos",
+    "category": "Clothing",
+    "subCategory": "Streetwear",
+    "stats": {
+      "Style Prestige": 0.72,
+      "Durability": "Reinforced Ripstop"
+    },
+    "description": "Tapered utility joggers with deep zip pockets and ankle cuffs designed for urban parkour and getaway sprints.",
+    "thumbnailUrl": "",
+    "price": 265,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_ocean_drive",
+    "locationPoiIds": [
+      "vc_clothing_ocean_drive",
+      "lk_clothing_key_largo"
+    ],
+    "spawnLocations": [
+      "Sands & Silk Boutique (Ocean Drive)",
+      "Conch Republic Outfitter (Leonida Keys)"
+    ],
+    "acquisitionTips": [
+      "Available in Charcoal, Olive, and Sand colorways.",
+      "Pairs well with high-top sneakers and crossbody bags."
+    ],
+    "metadata": {
+      "styleCategory": "Streetwear",
+      "protagonist": "Lucia & Jason",
+      "slot": "Bottom",
+      "brand": "Vice Supply"
+    }
+  },
+  {
+    "id": "c6_ocean_view_blazer",
+    "title": "Starfish Tailored Dinner Blazer",
+    "category": "Clothing",
+    "subCategory": "Formal & Nightlife",
+    "stats": {
+      "Style Prestige": 0.95,
+      "Tailoring": "Bespoke Silk Lapel"
+    },
+    "description": "Sharp double-vented evening blazer cut for VIP access at Vice Metro Nightclub and high-stakes Starfish Island meetings.",
+    "thumbnailUrl": "",
+    "price": 2450,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_didier",
+    "locationPoiIds": [
+      "vc_clothing_didier"
+    ],
+    "spawnLocations": [
+      "Didier Sachs Starfish Plaza"
+    ],
+    "acquisitionTips": [
+      "Required dress code tier for certain VIP lounge encounters.",
+      "Can be saved directly as a custom formal preset in safehouse wardrobes."
+    ],
+    "metadata": {
+      "styleCategory": "Formal & Nightlife",
+      "protagonist": "Jason & Lucia",
+      "slot": "Outerwear",
+      "brand": "Didier Sachs"
+    }
+  },
+  {
+    "id": "c6_malibu_cocktail_dress",
+    "title": "Malibu Gold Sequin Evening Dress",
+    "category": "Clothing",
+    "subCategory": "Formal & Nightlife",
+    "stats": {
+      "Style Prestige": 0.94,
+      "Edition": "Nightlife Exclusive"
+    },
+    "description": "Shimmering halter evening dress designed for Lucia under the neon spotlights of Vice City's luxury waterfront lounges.",
+    "thumbnailUrl": "",
+    "price": 2900,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_didier",
+    "locationPoiIds": [
+      "vc_clothing_didier",
+      "vc_clothing_ocean_drive"
+    ],
+    "spawnLocations": [
+      "Didier Sachs Starfish Plaza",
+      "Sands & Silk Boutique (Ocean Drive)"
+    ],
+    "acquisitionTips": [
+      "Pair with gold pendant accessories from Didier Sachs.",
+      "Compatible with concealed ankle holster perks."
+    ],
+    "metadata": {
+      "styleCategory": "Formal & Nightlife",
+      "protagonist": "Lucia",
+      "slot": "Full Outfit",
+      "brand": "Sessanta Nove"
+    }
+  },
+  {
+    "id": "c6_gellhorn_tactical_vest",
+    "title": "Portside Heavy Utility Rig",
+    "category": "Clothing",
+    "subCategory": "Tactical & Workwear",
+    "stats": {
+      "Protection": "Ballistic Carrier",
+      "Utility": "High-Capacity Pouches"
+    },
+    "description": "Rugged canvas workwear vest fitted with reinforced plate pockets and tool loops for heist setups and salvage runs.",
+    "thumbnailUrl": "",
+    "price": 1350,
+    "currency": "USD",
+    "region": "Leonida Keys",
+    "relatedPoiId": "lk_clothing_key_largo",
+    "locationPoiIds": [
+      "lk_clothing_key_largo",
+      "vc_clothing_didier"
+    ],
+    "spawnLocations": [
+      "Conch Republic Outfitter (Leonida Keys)",
+      "Didier Sachs Starfish Plaza"
+    ],
+    "acquisitionTips": [
+      "Layers cleanly over hoodies or tactical long-sleeves.",
+      "Ideal aesthetic match for Port Gellhorn dockside jobs."
+    ],
+    "metadata": {
+      "styleCategory": "Tactical & Workwear",
+      "protagonist": "Jason & Lucia",
+      "slot": "Vest",
+      "brand": "Gellhorn Surplus"
+    }
+  },
+  {
+    "id": "c6_vice_aviators",
+    "title": "Vice Sunset Polarized Aviators",
+    "category": "Clothing",
+    "subCategory": "Accessories",
+    "stats": {
+      "Style Prestige": 0.88,
+      "Tint": "Amber Gradient UV400"
+    },
+    "description": "Gold-rimmed gradient aviator sunglasses engineered to cut coastal highway glare during golden-hour chases.",
+    "thumbnailUrl": "",
+    "price": 680,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_clothing_didier",
+    "locationPoiIds": [
+      "vc_clothing_didier",
+      "vc_clothing_ocean_drive",
+      "lk_clothing_key_largo"
+    ],
+    "spawnLocations": [
+      "Didier Sachs Starfish Plaza",
+      "Sands & Silk Boutique (Ocean Drive)",
+      "Conch Republic Outfitter (Leonida Keys)"
+    ],
+    "acquisitionTips": [
+      "Available at all major Leonida clothing boutiques.",
+      "Can be worn simultaneously with hats and helmets."
+    ],
+    "metadata": {
+      "styleCategory": "Accessories",
+      "protagonist": "Jason & Lucia",
+      "slot": "Eyewear",
+      "brand": "Didier Sachs"
+    }
+  }
+]

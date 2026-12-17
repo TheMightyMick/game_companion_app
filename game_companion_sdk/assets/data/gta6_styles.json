@@ -1,0 +1,264 @@
+[
+  {
+    "id": "s6_vice_taper_fade",
+    "title": "Vice Mid-Drop Taper Fade",
+    "category": "Styles",
+    "subCategory": "Hairstyles",
+    "stats": {
+      "Cleanliness": 0.90,
+      "Cut Type": "Razor Taper"
+    },
+    "description": "Crisp barbershop fade with textured top volume and razor-sharp hairline detailing popular across downtown Vice City.",
+    "thumbnailUrl": "",
+    "price": 180,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_salon_starfish",
+    "locationPoiIds": [
+      "vc_salon_starfish",
+      "pg_barber_docks"
+    ],
+    "spawnLocations": [
+      "Herr Kutz Starfish Salon (Vice City)",
+      "Portside Clipper & Grooming (Port Gellhorn)"
+    ],
+    "acquisitionTips": [
+      "Pair with a lined-up stubble trim for a clean urban look.",
+      "Unlocked from the start at every Leonida salon and barbershop."
+    ],
+    "metadata": {
+      "styleType": "Hairstyle",
+      "protagonist": "Jason",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_coastal_waves",
+    "title": "Sun-Kissed Coastal Waves",
+    "category": "Styles",
+    "subCategory": "Hairstyles",
+    "stats": {
+      "Cleanliness": 0.88,
+      "Color Options": "8 Highlights"
+    },
+    "description": "Layered shoulder-length waves with subtle beach highlights and effortless wind-swept volume for Lucia.",
+    "thumbnailUrl": "",
+    "price": 240,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_salon_starfish",
+    "locationPoiIds": [
+      "vc_salon_starfish",
+      "pg_barber_docks"
+    ],
+    "spawnLocations": [
+      "Herr Kutz Starfish Salon (Vice City)",
+      "Portside Clipper & Grooming (Port Gellhorn)"
+    ],
+    "acquisitionTips": [
+      "Supports custom highlight streaks at Herr Kutz Starfish Salon.",
+      "Looks great with resort wear and open-top convertibles."
+    ],
+    "metadata": {
+      "styleType": "Hairstyle",
+      "protagonist": "Lucia",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_leonida_beard",
+    "title": "Outlaw Sculpted Full Beard",
+    "category": "Styles",
+    "subCategory": "Beard & Facial Hair",
+    "stats": {
+      "Grooming": 0.84,
+      "Length Tier": "Medium-Full"
+    },
+    "description": "Balanced medium beard with tapered cheek lines and clean mustache separation, built for Leonida heat.",
+    "thumbnailUrl": "",
+    "price": 120,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_barber_docks",
+    "locationPoiIds": [
+      "pg_barber_docks",
+      "vc_salon_starfish"
+    ],
+    "spawnLocations": [
+      "Portside Clipper & Grooming (Port Gellhorn)",
+      "Herr Kutz Starfish Salon (Vice City)"
+    ],
+    "acquisitionTips": [
+      "Requires natural beard growth Stage 3 or higher before styling.",
+      "Apply beard oil at safehouse mirrors to maintain shape."
+    ],
+    "metadata": {
+      "styleType": "Beard & Facial Hair",
+      "protagonist": "Jason",
+      "unlockCondition": "Growth Stage 3+"
+    }
+  },
+  {
+    "id": "s6_designer_stubble",
+    "title": "Vice Designer Stubble",
+    "category": "Styles",
+    "subCategory": "Beard & Facial Hair",
+    "stats": {
+      "Grooming": 0.92,
+      "Length Tier": "3-Day Shadow"
+    },
+    "description": "Precision-trimmed three-day facial shadow that keeps jawline contours sharp without heavy coverage.",
+    "thumbnailUrl": "",
+    "price": 85,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_salon_starfish",
+    "locationPoiIds": [
+      "vc_salon_starfish",
+      "pg_barber_docks"
+    ],
+    "spawnLocations": [
+      "Herr Kutz Starfish Salon (Vice City)",
+      "Portside Clipper & Grooming (Port Gellhorn)"
+    ],
+    "acquisitionTips": [
+      "Pairs effortlessly with formal blazers and aviators.",
+      "Low maintenance—only needs trimming once per in-game week."
+    ],
+    "metadata": {
+      "styleType": "Beard & Facial Hair",
+      "protagonist": "Jason",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_neon_wing_liner",
+    "title": "Vice Neon Wing & Gloss Set",
+    "category": "Styles",
+    "subCategory": "Makeup & Nails",
+    "stats": {
+      "Glamour": 0.91,
+      "Finish": "Satin Shimmer"
+    },
+    "description": "Crisp winged eyeliner paired with coral-tinted lip gloss and matching stiletto manicure.",
+    "thumbnailUrl": "",
+    "price": 210,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_salon_starfish",
+    "locationPoiIds": [
+      "vc_salon_starfish",
+      "pg_barber_docks"
+    ],
+    "spawnLocations": [
+      "Herr Kutz Starfish Salon (Vice City)",
+      "Portside Clipper & Grooming (Port Gellhorn)"
+    ],
+    "acquisitionTips": [
+      "Choose from Sunset Coral, Electric Violet, or Classic Crimson shades.",
+      "Included in VIP nightclub prep recommendations."
+    ],
+    "metadata": {
+      "styleType": "Makeup & Nails",
+      "protagonist": "Lucia",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_tropical_chrome_nails",
+    "title": "Tropical Chrome Manicure",
+    "category": "Styles",
+    "subCategory": "Makeup & Nails",
+    "stats": {
+      "Glamour": 0.87,
+      "Finish": "Iridescent Pearl"
+    },
+    "description": "Pearlized aqua-and-rose chrome nail set designed to stand out in first-person driving and weapon inspection views.",
+    "thumbnailUrl": "",
+    "price": 160,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_salon_starfish",
+    "locationPoiIds": [
+      "vc_salon_starfish"
+    ],
+    "spawnLocations": [
+      "Herr Kutz Starfish Salon (Vice City)"
+    ],
+    "acquisitionTips": [
+      "Exclusive to Herr Kutz Starfish Salon in Vice City.",
+      "Retains glossy finish even after swimming in the Keys."
+    ],
+    "metadata": {
+      "styleType": "Makeup & Nails",
+      "protagonist": "Lucia",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_flamingo_sleeve",
+    "title": "Wynwood Neon Flamingo Sleeve",
+    "category": "Styles",
+    "subCategory": "Tattoos",
+    "stats": {
+      "Artistry": 0.94,
+      "Placement": "Full Left Arm"
+    },
+    "description": "Vibrant full-arm sleeve blending Art Deco palms, sunset gradients, and neon flamingo linework.",
+    "thumbnailUrl": "",
+    "price": 1450,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_tattoo_wynwood",
+    "locationPoiIds": [
+      "vc_tattoo_wynwood",
+      "pg_tattoo_harbor"
+    ],
+    "spawnLocations": [
+      "Wynwood Neon Ink (Vice City)",
+      "Anchor & Gator Tattoo Co. (Port Gellhorn)"
+    ],
+    "acquisitionTips": [
+      "Best displayed with short-sleeve resort shirts or sleeveless tops.",
+      "Can be removed or swapped at any tattoo parlor for a small laser fee."
+    ],
+    "metadata": {
+      "styleType": "Tattoo",
+      "protagonist": "Lucia & Jason",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  },
+  {
+    "id": "s6_gator_crest_ink",
+    "title": "Grassrivers Gator Crest Back Piece",
+    "category": "Styles",
+    "subCategory": "Tattoos",
+    "stats": {
+      "Artistry": 0.89,
+      "Placement": "Upper Back"
+    },
+    "description": "Bold black-and-emerald alligator crest framed by sawgrass reeds, honoring Leonida's untamed wetlands.",
+    "thumbnailUrl": "",
+    "price": 1800,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_tattoo_harbor",
+    "locationPoiIds": [
+      "pg_tattoo_harbor",
+      "vc_tattoo_wynwood"
+    ],
+    "spawnLocations": [
+      "Anchor & Gator Tattoo Co. (Port Gellhorn)",
+      "Wynwood Neon Ink (Vice City)"
+    ],
+    "acquisitionTips": [
+      "Discounted by 20% after completing the Grassrivers Smuggler Airboat Run.",
+      "Pairs with Key Largo swimwear and shirtless summer presets."
+    ],
+    "metadata": {
+      "styleType": "Tattoo",
+      "protagonist": "Jason & Lucia",
+      "unlockCondition": "Available from Chapter 1"
+    }
+  }
+]

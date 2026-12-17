@@ -23,6 +23,20 @@ class AppCachedImage extends StatelessWidget {
     this.fallbackColor,
   });
 
+  static final RegExp _offlineMediaRegex =
+      RegExp(r'media/(gtav|gta6)/([a-z_]+)/([^/?#]+)');
+
+  /// Resolves a remote CDN media URL for supported games (`gtav`, `gta6`) to
+  /// its bundled offline asset path, or `null` if it does not match.
+  static String? resolveOfflineAssetPath(String imageUrl) {
+    final match = _offlineMediaRegex.firstMatch(imageUrl);
+    if (match == null) return null;
+    final gameId = match.group(1);
+    final category = match.group(2);
+    final filename = match.group(3);
+    return 'assets/media/$gameId/$category/$filename';
+  }
+
   Widget _buildFallback(BuildContext context) {
     if (fallback != null) return fallback!;
     return Container(
@@ -68,12 +82,9 @@ class AppCachedImage extends StatelessWidget {
           ),
         ),
         errorWidget: (context, url, error) {
-          // Attempt offline fallback if URL references a bundled GTAV asset
-          final match = RegExp(r'media/gtav/(vehicles|weapons)/([^/?#]+)').firstMatch(imageUrl);
-          if (match != null) {
-            final category = match.group(1);
-            final filename = match.group(2);
-            final assetPath = 'assets/media/gtav/$category/$filename';
+          // Attempt offline fallback if URL references a bundled game asset
+          final assetPath = resolveOfflineAssetPath(imageUrl);
+          if (assetPath != null) {
             return Image.asset(
               assetPath,
               width: width,

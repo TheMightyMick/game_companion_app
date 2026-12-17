@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../sdk/models/game_manifest.dart';
+import '../../sdk/utils/icon_registry.dart';
 
 /// The 5 canonical single-player guide categories in GTA V Companion.
 const List<String> canonicalGuideCategories = [
@@ -11,50 +13,133 @@ const List<String> canonicalGuideCategories = [
   'Secrets, Weapons & Rare Vehicles',
 ];
 
+/// Returns the ordered guide category IDs for [manifest], falling back to
+/// [canonicalGuideCategories] when `manifest` is `null` or defines none.
+List<String> getGuideCategoriesForManifest(GameManifest? manifest) {
+  if (manifest != null && manifest.guideCategories.isNotEmpty) {
+    return manifest.guideCategories.map((c) => c.id).toList(growable: false);
+  }
+  return canonicalGuideCategories;
+}
+
 /// Returns the thematic icon associated with a guide category.
-IconData getGuideCategoryIcon(String? category) {
+IconData getGuideCategoryIcon(String? category, {GameManifest? manifest}) {
   if (category == null || category.isEmpty) {
     return Icons.menu_book;
   }
+
+  final fromManifest = manifest?.findGuideCategory(category);
+  if (fromManifest != null) {
+    return IconRegistry.resolve(
+      fromManifest.iconKey,
+      fallback: Icons.category,
+    );
+  }
+
   final lower = category.toLowerCase();
-  if (lower.contains('money') || lower.contains('stock')) {
+  if (lower.contains('money') ||
+      lower.contains('stock') ||
+      lower.contains('economy') ||
+      lower.contains('heist') ||
+      lower.contains('business')) {
     return Icons.monetization_on;
   }
   if (lower.contains('100%') || lower.contains('completion')) {
     return Icons.emoji_events;
   }
-  if (lower.contains('stunt') || lower.contains('jump')) {
+  if (lower.contains('stunt') ||
+      lower.contains('jump') ||
+      lower.contains('race') ||
+      lower.contains('driving')) {
     return Icons.sports_motorsports;
   }
   if (lower.contains('aerial') || lower.contains('flight')) {
     return Icons.flight;
   }
-  if (lower.contains('secret') || lower.contains('weapon') || lower.contains('rare')) {
+  if (lower.contains('secret') ||
+      lower.contains('weapon') ||
+      lower.contains('rare')) {
     return Icons.auto_awesome;
+  }
+  if (lower.contains('customiz') ||
+      lower.contains('cloth') ||
+      lower.contains('style') ||
+      lower.contains('salon')) {
+    return Icons.checkroom;
+  }
+  if (lower.contains('activit') ||
+      lower.contains('minigame') ||
+      lower.contains('challenge')) {
+    return Icons.local_activity;
+  }
+  if (lower.contains('leonida') ||
+      lower.contains('vice') ||
+      lower.contains('explore') ||
+      lower.contains('region') ||
+      lower.contains('beginner') ||
+      lower.contains('story')) {
+    return Icons.explore;
   }
   return Icons.category;
 }
 
 /// Returns the thematic accent color associated with a guide category.
-Color getGuideCategoryColor(String? category) {
+Color getGuideCategoryColor(String? category, {GameManifest? manifest}) {
   if (category == null || category.isEmpty) {
     return const Color(0xFF90A4AE); // Blue Grey
   }
+
+  final fromManifest = manifest?.findGuideCategory(category);
+  if (fromManifest != null) {
+    return IconRegistry.parseHexColor(
+      fromManifest.colorHex,
+      fallback: const Color(0xFF90A4AE),
+    );
+  }
+
   final lower = category.toLowerCase();
-  if (lower.contains('money') || lower.contains('stock')) {
+  if (lower.contains('money') ||
+      lower.contains('stock') ||
+      lower.contains('economy') ||
+      lower.contains('heist') ||
+      lower.contains('business')) {
     return const Color(0xFF00E676); // Vibrant Green
   }
   if (lower.contains('100%') || lower.contains('completion')) {
     return const Color(0xFFFFB300); // Amber / Gold
   }
-  if (lower.contains('stunt') || lower.contains('jump')) {
+  if (lower.contains('stunt') ||
+      lower.contains('jump') ||
+      lower.contains('race') ||
+      lower.contains('driving')) {
     return const Color(0xFFFF6D00); // Deep Orange
   }
   if (lower.contains('aerial') || lower.contains('flight')) {
     return const Color(0xFF00B0FF); // Light Blue / Cyan
   }
-  if (lower.contains('secret') || lower.contains('weapon') || lower.contains('rare')) {
+  if (lower.contains('secret') ||
+      lower.contains('weapon') ||
+      lower.contains('rare')) {
     return const Color(0xFFBA68C8); // Soft Purple
+  }
+  if (lower.contains('customiz') ||
+      lower.contains('cloth') ||
+      lower.contains('style') ||
+      lower.contains('salon')) {
+    return const Color(0xFFEC407A); // Pink
+  }
+  if (lower.contains('activit') ||
+      lower.contains('minigame') ||
+      lower.contains('challenge')) {
+    return const Color(0xFF29B6F6); // Light Blue
+  }
+  if (lower.contains('leonida') ||
+      lower.contains('vice') ||
+      lower.contains('explore') ||
+      lower.contains('region') ||
+      lower.contains('beginner') ||
+      lower.contains('story')) {
+    return const Color(0xFF26C6DA); // Cyan
   }
   return const Color(0xFF90A4AE);
 }

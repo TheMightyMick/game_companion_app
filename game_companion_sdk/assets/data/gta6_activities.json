@@ -1,0 +1,264 @@
+[
+  {
+    "id": "a6_ocean_drive_circuit",
+    "title": "Ocean Drive Midnight Circuit",
+    "category": "Activities",
+    "subCategory": "Races",
+    "stats": {
+      "Difficulty": 0.72,
+      "Payout Rating": 0.86,
+      "Laps": 3
+    },
+    "description": "High-stakes three-lap midnight street race tearing down Ocean Drive, across the bay causeway, and past Starfish Island.",
+    "thumbnailUrl": "",
+    "price": 2500,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_race_ocean_sprint",
+    "locationPoiIds": [
+      "vc_race_ocean_sprint"
+    ],
+    "spawnLocations": [
+      "Ocean Drive Midnight Circuit (Vice City)"
+    ],
+    "acquisitionTips": [
+      "Bring a tuned Supercar or Sports car—traffic stays active on the causeway.",
+      "Cut the final hairpin inside the palm median to gain two car lengths."
+    ],
+    "metadata": {
+      "requirements": "Personal Supercar or Sports car",
+      "rewards": "$18,500 + Street Rep",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_ambrosia_mud_rally",
+    "title": "Ambrosia Red-Clay Rally",
+    "category": "Activities",
+    "subCategory": "Races",
+    "stats": {
+      "Difficulty": 0.65,
+      "Payout Rating": 0.78,
+      "Laps": 2
+    },
+    "description": "Two-lap off-road sprint across Ambrosia's red-clay irrigation ditches, sugarcane fields, and creek crossings.",
+    "thumbnailUrl": "",
+    "price": 1000,
+    "currency": "USD",
+    "region": "Ambrosia",
+    "relatedPoiId": "amb_race_dirt_oval",
+    "locationPoiIds": [
+      "amb_race_dirt_oval"
+    ],
+    "spawnLocations": [
+      "Ambrosia Red-Clay Rally (Ambrosia)"
+    ],
+    "acquisitionTips": [
+      "Use a 4WD vehicle like the Canis Kamacho Trail 4x4 to maintain traction in mud.",
+      "Brake early before the wooden creek bridge to avoid sliding into the ditch."
+    ],
+    "metadata": {
+      "requirements": "Off-Road 4x4 class vehicle",
+      "rewards": "$12,000 + Off-Road Trophy",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_swamp_hover_run",
+    "title": "Grassrivers Smuggler Airboat Run",
+    "category": "Activities",
+    "subCategory": "Mini-Games",
+    "stats": {
+      "Difficulty": 0.58,
+      "Payout Rating": 0.74,
+      "Par Time": "3m 10s"
+    },
+    "description": "Timed marshland supply drop where players pilot an airboat through narrow cypress channels while dodging patrol choppers.",
+    "thumbnailUrl": "",
+    "price": null,
+    "currency": "USD",
+    "region": "Grassrivers",
+    "relatedPoiId": "gr_activity_airboat_tour",
+    "locationPoiIds": [
+      "gr_activity_airboat_tour",
+      "gr_spawn_airboat_pro"
+    ],
+    "spawnLocations": [
+      "Grassrivers Smuggler Airboat Run",
+      "Everglades Airboat Mooring"
+    ],
+    "acquisitionTips": [
+      "A Shitzu Everglades Airboat is supplied at the start dock if you don't own one.",
+      "Stay low beneath the mangrove canopy to break patrol chopper sightlines."
+    ],
+    "metadata": {
+      "requirements": "Story Act I Complete",
+      "rewards": "$9,500 + 20% Tattoo Discount",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_keys_salvage_dive",
+    "title": "Keys Reef Salvage Dive",
+    "category": "Activities",
+    "subCategory": "Mini-Games",
+    "stats": {
+      "Difficulty": 0.52,
+      "Payout Rating": 0.80,
+      "Crates": 6
+    },
+    "description": "Scuba recovery mini-game locating six sunken cargo containers scattered across colorful coral reefs and kelp trenches.",
+    "thumbnailUrl": "",
+    "price": 500,
+    "currency": "USD",
+    "region": "Leonida Keys",
+    "relatedPoiId": "lk_activity_reef_dive",
+    "locationPoiIds": [
+      "lk_activity_reef_dive"
+    ],
+    "spawnLocations": [
+      "Keys Reef Salvage Dive (Leonida Keys)"
+    ],
+    "acquisitionTips": [
+      "Follow the sonar ping tone—faster beeps indicate an unopened crate within 25 meters.",
+      "Watch for bull sharks patrolling the deeper outer trench."
+    ],
+    "metadata": {
+      "requirements": "Scuba Gear (Provided on boat)",
+      "rewards": "$14,000 + Rare Reef Collectibles",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_vice_causeway_trial",
+    "title": "Vice Causeway Sunset Time Trial",
+    "category": "Activities",
+    "subCategory": "Time Trials",
+    "stats": {
+      "Difficulty": 0.84,
+      "Payout Rating": 0.90,
+      "Target Time": "1m 48s"
+    },
+    "description": "Point-to-point solo speed run from Ocean Beach across three bay bridges to Downtown Vice before the par timer expires.",
+    "thumbnailUrl": "",
+    "price": null,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_race_ocean_sprint",
+    "locationPoiIds": [
+      "vc_race_ocean_sprint"
+    ],
+    "spawnLocations": [
+      "Ocean Drive Midnight Circuit Hub (Vice City)"
+    ],
+    "acquisitionTips": [
+      "The Shitzu Hakuchou Drag motorcycle easily beats par time by weaving between lanes.",
+      "No traffic shortcuts are penalized—use the bridge emergency shoulder."
+    ],
+    "metadata": {
+      "requirements": "Any Land Vehicle",
+      "rewards": "$25,000 Par Bonus",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_gellhorn_dock_heist",
+    "title": "Port Gellhorn Container Sweep",
+    "category": "Activities",
+    "subCategory": "Heists & Side Jobs",
+    "stats": {
+      "Difficulty": 0.82,
+      "Payout Rating": 0.95,
+      "Approaches": "Stealth / Loud"
+    },
+    "description": "Multi-stage dockside side heist infiltrating Port Gellhorn cargo yard to hijack high-value contraband before harbor security locks down.",
+    "thumbnailUrl": "",
+    "price": null,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_pickup_heavy_sniper",
+    "locationPoiIds": [
+      "pg_pickup_heavy_sniper",
+      "pg_safehouse_motel"
+    ],
+    "spawnLocations": [
+      "Port Gellhorn Cargo Terminal",
+      "Sunset Palms Motel Room 4B"
+    ],
+    "acquisitionTips": [
+      "Grab the suppressed Coil Longshot sniper atop Crane #3 to clear dock floodlights quietly.",
+      "Stashing a getaway vehicle at Sunset Palms Motel cuts escape distance in half."
+    ],
+    "metadata": {
+      "requirements": "Suppressed Weapon Recommended",
+      "rewards": "$65,000 - $95,000 Take",
+      "repeatable": true
+    }
+  },
+  {
+    "id": "a6_vice_pier_leap",
+    "title": "Vice Pier Causeway Mega-Jump",
+    "category": "Activities",
+    "subCategory": "Challenges",
+    "stats": {
+      "Difficulty": 0.74,
+      "Payout Rating": 0.65,
+      "Min Speed": "135 MPH"
+    },
+    "description": "Signature Vice City stunt jump clearing the yacht shipping channel from Pier 4 onto the concrete south breakwater.",
+    "thumbnailUrl": "",
+    "price": null,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_challenge_pier_jump",
+    "locationPoiIds": [
+      "vc_challenge_pier_jump"
+    ],
+    "spawnLocations": [
+      "Vice Pier Causeway Mega-Jump (Vice City)"
+    ],
+    "acquisitionTips": [
+      "Start your run-up 300 meters back on Ocean Boulevard for full speed.",
+      "Land level on all wheels on the wide breakwater apron to register completion."
+    ],
+    "metadata": {
+      "requirements": "Fast Bike or Supercar",
+      "rewards": "100% Stunt Progress + $5,000",
+      "repeatable": false
+    }
+  },
+  {
+    "id": "a6_kalaga_ridge_glide",
+    "title": "Mount Kalaga Ridge Thread",
+    "category": "Activities",
+    "subCategory": "Challenges",
+    "stats": {
+      "Difficulty": 0.88,
+      "Payout Rating": 0.75,
+      "Altitude": "2,400 ft"
+    },
+    "description": "Thrilling aerial stunt challenge threading a wingsuit or bush seaplane beneath the Mount Kalaga canyon suspension bridge.",
+    "thumbnailUrl": "",
+    "price": null,
+    "currency": "USD",
+    "region": "Mount Kalaga National Park",
+    "relatedPoiId": "mk_challenge_canyon_wingsuit",
+    "locationPoiIds": [
+      "mk_challenge_canyon_wingsuit",
+      "mk_spawn_seaplane"
+    ],
+    "spawnLocations": [
+      "Mount Kalaga Ridge Thread",
+      "Kalaga Dodo Seaplane Dock"
+    ],
+    "acquisitionTips": [
+      "Using the Kalaga Dodo Seaplane from Lake Kalaga gives multiple easy passes.",
+      "Pull gently on the stick right after passing under the bridge cables."
+    ],
+    "metadata": {
+      "requirements": "Wingsuit or Aircraft",
+      "rewards": "100% Aerial Challenge Progress + $7,500",
+      "repeatable": false
+    }
+  }
+]

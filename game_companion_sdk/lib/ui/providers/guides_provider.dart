@@ -2,11 +2,24 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../games/gtav/fixtures.dart';
+import '../../sdk/models/game_manifest.dart';
 import '../../sdk/models/guide_article.dart';
+import '../../sdk/registry/game_registry.dart';
 
 final guidesProvider = FutureProvider<List<GuideArticle>>((ref) async {
+  final gameId = ref.watch(currentGameIdProvider);
+  final registry = ref.watch(gameRegistryProvider);
+  final manifest = registry.getGame(gameId);
+
+  if (manifest?.status == GameStatus.comingSoon) {
+    return const <GuideArticle>[];
+  }
+
+  final assetPath =
+      manifest?.resolvedGuidesDataFile ?? 'assets/data/${gameId}_guides.json';
+
   try {
-    final guidesStr = await rootBundle.loadString('assets/data/gtav_guides.json');
+    final guidesStr = await rootBundle.loadString(assetPath);
     final guidesJson = json.decode(guidesStr) as List<dynamic>;
     final guides = guidesJson
         .map((e) => GuideArticle.fromJson(e as Map<String, dynamic>))
@@ -14,13 +27,20 @@ final guidesProvider = FutureProvider<List<GuideArticle>>((ref) async {
     if (guides.isNotEmpty) {
       return guides;
     }
-    return GTAVFixtures.guides;
-  } catch (e) {
+  } catch (_) {
+    // Missing or invalid asset handled below
+  }
+
+  if (gameId == 'gtav') {
     return GTAVFixtures.guides;
   }
+  return const <GuideArticle>[];
 });
 
-final selectedGuideCategoryProvider = StateProvider<String?>((ref) => null);
+final selectedGuideCategoryProvider = StateProvider<String?>((ref) {
+  ref.watch(currentGameIdProvider);
+  return null;
+});
 
 final filteredGuidesProvider = Provider<AsyncValue<List<GuideArticle>>>((ref) {
   final guidesAsync = ref.watch(guidesProvider);

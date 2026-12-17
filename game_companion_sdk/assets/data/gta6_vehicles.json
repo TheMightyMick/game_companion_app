@@ -1,0 +1,350 @@
+[
+  {
+    "id": "v6_banshee_gts",
+    "title": "Bravado Banshee GTS",
+    "category": "Vehicles",
+    "subCategory": "Supercars",
+    "stats": {
+      "Speed": 0.94,
+      "Acceleration": 0.91,
+      "Braking": 0.78,
+      "Handling": 0.85
+    },
+    "description": "Widebody twin-turbo V10 flagship supercar engineered for blistering straight-line highway sprints across the Vice City causeways.",
+    "thumbnailUrl": "",
+    "price": 1850000,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_spawn_banshee_gts",
+    "locationPoiIds": [
+      "vc_spawn_banshee_gts",
+      "vc_workshop_ocean_beach"
+    ],
+    "spawnLocations": [
+      "Starfish Island Plaza VIP Valet Bay",
+      "Ocean Beach Customs (Upgrades)"
+    ],
+    "acquisitionTips": [
+      "Check the Starfish Island valet lane between 18:00 and 03:00 for a free parked spawn.",
+      "Pair street tires with Stage 3 brakes at Ocean Beach Customs to tame high-speed oversteer."
+    ],
+    "metadata": {
+      "manufacturer": "Bravado",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_cheetah_classic",
+    "title": "Grotti Cheetah Classic",
+    "category": "Vehicles",
+    "subCategory": "Supercars",
+    "stats": {
+      "Speed": 0.89,
+      "Acceleration": 0.84,
+      "Braking": 0.76,
+      "Handling": 0.88
+    },
+    "description": "Iconic wedge-profile 1980s Vice City grand tourer pairing gated-shifter character with razor-sharp cornering grip.",
+    "thumbnailUrl": "",
+    "price": 965000,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_workshop_ocean_beach",
+    "locationPoiIds": [
+      "vc_workshop_ocean_beach",
+      "vc_spawn_banshee_gts"
+    ],
+    "spawnLocations": [
+      "Ocean Beach Boulevard",
+      "Ocean Beach Customs Showroom"
+    ],
+    "acquisitionTips": [
+      "Frequently cruises along Ocean Drive at sunset in pastel white or metallic red.",
+      "Available for immediate purchase and retro louver modding at Ocean Beach Customs."
+    ],
+    "metadata": {
+      "manufacturer": "Grotti",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_coquette_d10",
+    "title": "Invetero Coquette D10",
+    "category": "Vehicles",
+    "subCategory": "Sports",
+    "stats": {
+      "Speed": 0.88,
+      "Acceleration": 0.86,
+      "Braking": 0.80,
+      "Handling": 0.84
+    },
+    "description": "Mid-engine Leonida sports coupe balancing daily-driver agility with aggressive track-day aerodynamics.",
+    "thumbnailUrl": "",
+    "price": 1240000,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_workshop_industrial",
+    "locationPoiIds": [
+      "pg_workshop_industrial",
+      "vc_workshop_ocean_beach"
+    ],
+    "spawnLocations": [
+      "Gellhorn Torque & Fabrication",
+      "Downtown Vice Causeway"
+    ],
+    "acquisitionTips": [
+      "Excellent all-rounder for Ocean Drive Midnight Circuit street races.",
+      "Equip carbon splitter and spoiler upgrades at Gellhorn Torque & Fabrication."
+    ],
+    "metadata": {
+      "manufacturer": "Invetero",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_comet_s2_cabrio",
+    "title": "Pfister Comet S2 Cabrio",
+    "category": "Vehicles",
+    "subCategory": "Sports",
+    "stats": {
+      "Speed": 0.86,
+      "Acceleration": 0.85,
+      "Braking": 0.82,
+      "Handling": 0.90
+    },
+    "description": "Open-top coastal roadster tuned for crisp turn-in through the palm-lined avenues of Vice City and the Keys.",
+    "thumbnailUrl": "",
+    "price": 1120000,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_workshop_ocean_beach",
+    "locationPoiIds": [
+      "vc_workshop_ocean_beach"
+    ],
+    "spawnLocations": [
+      "Ocean Beach Hotel Valet",
+      "Vice Metro Nightclub Parking"
+    ],
+    "acquisitionTips": [
+      "Hold the roof toggle button while stationary to drop the soft-top.",
+      "Balanced AWD-like stability makes it forgiving in coastal rainstorms."
+    ],
+    "metadata": {
+      "manufacturer": "Pfister",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_gauntlet_hellfire",
+    "title": "Bravado Gauntlet Hellfire",
+    "category": "Vehicles",
+    "subCategory": "Muscle",
+    "stats": {
+      "Speed": 0.85,
+      "Acceleration": 0.88,
+      "Braking": 0.64,
+      "Handling": 0.69
+    },
+    "description": "Supercharged American muscle powerhouse capable of massive wheelies and blistering quarter-mile launches.",
+    "thumbnailUrl": "",
+    "price": 745000,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_workshop_industrial",
+    "locationPoiIds": [
+      "pg_workshop_industrial"
+    ],
+    "spawnLocations": [
+      "Port Gellhorn Industrial Boulevard",
+      "Ambrosia Highway Rest Stop"
+    ],
+    "acquisitionTips": [
+      "Feather the throttle out of tight corners to avoid spinning the rear tires.",
+      "Ideal for highway getaway straightaways and drag challenges."
+    ],
+    "metadata": {
+      "manufacturer": "Bravado",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_tulip_m100",
+    "title": "Declasse Tulip M-100",
+    "category": "Vehicles",
+    "subCategory": "Muscle",
+    "stats": {
+      "Speed": 0.77,
+      "Acceleration": 0.76,
+      "Braking": 0.66,
+      "Handling": 0.72
+    },
+    "description": "Classic 1980s two-door coupe favored by Ambrosia street crews for its rugged steel frame and sleeper V8 potential.",
+    "thumbnailUrl": "",
+    "price": 415000,
+    "currency": "USD",
+    "region": "Ambrosia",
+    "relatedPoiId": "amb_property_ranch",
+    "locationPoiIds": [
+      "amb_property_ranch",
+      "pg_workshop_industrial"
+    ],
+    "spawnLocations": [
+      "Ambrosia Town Square",
+      "Sugarland Haulage Depot"
+    ],
+    "acquisitionTips": [
+      "Commonly seen parked outside Ambrosia diners and freight yards.",
+      "Affordable early-game platform with cheap armor and turbo upgrades."
+    ],
+    "metadata": {
+      "manufacturer": "Declasse",
+      "drivetrain": "RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_kamacho_trail",
+    "title": "Canis Kamacho Trail 4x4",
+    "category": "Vehicles",
+    "subCategory": "Off-Road",
+    "stats": {
+      "Speed": 0.72,
+      "Acceleration": 0.79,
+      "Braking": 0.68,
+      "Handling": 0.83
+    },
+    "description": "High-clearance four-wheel-drive utility truck built to climb Mount Kalaga fire trails and power through Grassrivers mud.",
+    "thumbnailUrl": "",
+    "price": 345000,
+    "currency": "USD",
+    "region": "Ambrosia",
+    "relatedPoiId": "amb_race_dirt_oval",
+    "locationPoiIds": [
+      "amb_race_dirt_oval",
+      "pg_workshop_industrial"
+    ],
+    "spawnLocations": [
+      "Ambrosia Red-Clay Rally Paddock",
+      "Mount Kalaga Trailheads"
+    ],
+    "acquisitionTips": [
+      "Top pick for the Ambrosia Red-Clay Rally thanks to deep suspension travel.",
+      "Can ford waist-deep Grassrivers channels without stalling."
+    ],
+    "metadata": {
+      "manufacturer": "Canis",
+      "drivetrain": "4WD",
+      "seats": 4
+    }
+  },
+  {
+    "id": "v6_everglades_airboat",
+    "title": "Shitzu Everglades Airboat",
+    "category": "Vehicles",
+    "subCategory": "Boats & Airboats",
+    "stats": {
+      "Speed": 0.74,
+      "Acceleration": 0.80,
+      "Braking": 0.55,
+      "Handling": 0.79
+    },
+    "description": "Flat-bottomed twin-propeller marsh craft engineered to skim across shallow sawgrass, sandbars, and gator-filled bayous.",
+    "thumbnailUrl": "",
+    "price": 290000,
+    "currency": "USD",
+    "region": "Grassrivers",
+    "relatedPoiId": "gr_spawn_airboat_pro",
+    "locationPoiIds": [
+      "gr_spawn_airboat_pro",
+      "gr_activity_airboat_tour"
+    ],
+    "spawnLocations": [
+      "Everglades Airboat Mooring (Grassrivers)",
+      "Grassrivers Smuggler Outpost"
+    ],
+    "acquisitionTips": [
+      "Spawns for free at the Grassrivers Outpost wooden pier.",
+      "Skims effortlessly over mud banks where deep-hull boats run aground."
+    ],
+    "metadata": {
+      "manufacturer": "Shitzu",
+      "drivetrain": "Twin Fan Prop",
+      "seats": 4
+    }
+  },
+  {
+    "id": "v6_hakuchou_drag",
+    "title": "Shitzu Hakuchou Drag",
+    "category": "Vehicles",
+    "subCategory": "Motorcycles",
+    "stats": {
+      "Speed": 0.96,
+      "Acceleration": 0.95,
+      "Braking": 0.74,
+      "Handling": 0.73
+    },
+    "description": "Extended-swingarm hyperbike purpose-built for Vice Pier stunt ramps and rapid cross-state time trials.",
+    "thumbnailUrl": "",
+    "price": 976000,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_challenge_pier_jump",
+    "locationPoiIds": [
+      "vc_challenge_pier_jump",
+      "vc_workshop_ocean_beach"
+    ],
+    "spawnLocations": [
+      "Vice Pier Causeway",
+      "Ocean Beach Customs"
+    ],
+    "acquisitionTips": [
+      "Hold lean-forward while accelerating to hit maximum ramp launch velocity.",
+      "Recommended bike for clearing the Vice Pier Causeway Mega-Jump."
+    ],
+    "metadata": {
+      "manufacturer": "Shitzu",
+      "drivetrain": "Chain RWD",
+      "seats": 2
+    }
+  },
+  {
+    "id": "v6_kalaga_dodo",
+    "title": "Mammoth Kalaga Dodo Seaplane",
+    "category": "Vehicles",
+    "subCategory": "Aircraft",
+    "stats": {
+      "Speed": 0.79,
+      "Acceleration": 0.71,
+      "Braking": 0.69,
+      "Handling": 0.84
+    },
+    "description": "Rugged pontoon-equipped bush aircraft capable of landing on both paved airstrips and open Leonida lakes or reefs.",
+    "thumbnailUrl": "",
+    "price": 520000,
+    "currency": "USD",
+    "region": "Mount Kalaga National Park",
+    "relatedPoiId": "mk_spawn_seaplane",
+    "locationPoiIds": [
+      "mk_spawn_seaplane",
+      "lk_safehouse_stilt_house"
+    ],
+    "spawnLocations": [
+      "Lake Kalaga Northern Seaplane Dock",
+      "Leonida Keys Outer Reef"
+    ],
+    "acquisitionTips": [
+      "Pick one up for free at the Lake Kalaga dock to scout Mount Kalaga challenges.",
+      "Retract landing gear before water touchdowns to prevent tipping."
+    ],
+    "metadata": {
+      "manufacturer": "Mammoth",
+      "drivetrain": "Single Prop",
+      "seats": 4
+    }
+  }
+]

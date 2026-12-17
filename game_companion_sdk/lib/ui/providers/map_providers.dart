@@ -1,9 +1,10 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../sdk/map/poi_provider.dart';
+import '../../sdk/models/game_manifest.dart';
 import '../../sdk/models/map_poi.dart';
+import '../../sdk/registry/game_registry.dart';
 import '../../sdk/storage/collection_tracker.dart';
 
 /// Available map raster layers for GTA V with matching ocean background colors.
@@ -48,35 +49,65 @@ final isRoadLayerProvider = StateProvider<bool>((ref) {
   return ref.watch(activeMapLayerProvider) == MapLayerType.road;
 });
 
+/// Active map layer ID scoped to the active [GameManifest.mapConfig].
+final activeMapLayerIdProvider = StateProvider<String>((ref) {
+  final gameId = ref.watch(currentGameIdProvider);
+  final manifest = ref.watch(gameRegistryProvider).getGame(gameId);
+  return manifest?.mapConfig?.defaultLayerId ?? 'road';
+});
+
+/// Resolved [MapLayerConfig] for the active game and [activeMapLayerIdProvider].
+final activeMapLayerConfigProvider = Provider<MapLayerConfig?>((ref) {
+  final gameId = ref.watch(currentGameIdProvider);
+  final manifest = ref.watch(gameRegistryProvider).getGame(gameId);
+  final mapConfig = manifest?.mapConfig;
+  if (mapConfig == null) return null;
+  final layerId = ref.watch(activeMapLayerIdProvider);
+  return mapConfig.layerById(layerId) ?? mapConfig.defaultLayer;
+});
+
 /// Controls whether collected/completed POIs are completely hidden from the map
 final hideCollectedPinsProvider = StateProvider<bool>((ref) {
+  final gameId = ref.watch(currentGameIdProvider);
   SharedPreferences? prefs;
   try {
     prefs = ref.watch(sharedPreferencesProvider);
   } catch (_) {
     prefs = null;
   }
-  final initial = prefs?.getBool(MapFilterNotifier.kHideCollectedPinsPrefKey) ?? false;
+  final scopedKey = MapFilterNotifier.hideCollectedPinsPrefKeyForGame(gameId);
+  if (prefs != null &&
+      gameId == 'gtav' &&
+      !prefs.containsKey(scopedKey) &&
+      prefs.containsKey(MapFilterNotifier.kHideCollectedPinsPrefKey)) {
+    final legacyValue =
+        prefs.getBool(MapFilterNotifier.kHideCollectedPinsPrefKey) ?? false;
+    prefs.setBool(scopedKey, legacyValue);
+  }
+  final initial = prefs?.getBool(scopedKey) ?? false;
   ref.listenSelf((previous, next) {
     if (previous != null && previous != next) {
-      prefs?.setBool(MapFilterNotifier.kHideCollectedPinsPrefKey, next);
+      prefs?.setBool(scopedKey, next);
     }
   });
   return initial;
 });
 
 /// Holds the currently selected POI on the map (e.g. tapped by the user or targeted via Search / Find Next Closest)
-final selectedPoiProvider = StateProvider<MapPointOfInterest?>((ref) => null);
+final selectedPoiProvider = StateProvider<MapPointOfInterest?>((ref) {
+  ref.watch(currentGameIdProvider);
+  return null;
+});
 
 /// Holds a currently targeted or highlighted POI (e.g. found via Nearest Neighbor routing)
-final highlightedPoiProvider = StateProvider<MapPointOfInterest?>((ref) => null);
+final highlightedPoiProvider = StateProvider<MapPointOfInterest?>((ref) {
+  ref.watch(currentGameIdProvider);
+  return null;
+});
 
-/// FutureProvider to load the points of interest from the JSON asset
-final mapPoiProvider = FutureProvider<List<MapPointOfInterest>>((ref) async {
-  final jsonString = await rootBundle.loadString('assets/data/gtav_map_pois.json');
-  final List<dynamic> jsonList = json.decode(jsonString);
-
-  return jsonList.map((json) => MapPointOfInterest.fromJson(json)).toList();
+/// FutureProvider delegating to [poiProvider] for the active game's POIs
+final mapPoiProvider = FutureProvider<List<MapPointOfInterest>>((ref) {
+  return ref.watch(poiProvider.future);
 });
 
 /// Provides all unique categories from the loaded POIs
@@ -86,8 +117,23 @@ final mapCategoriesProvider = Provider<List<String>>((ref) {
 });
 
 /// Returns a human-friendly display name for category keys.
-String getCategoryDisplayName(String category) {
+String getCategoryDisplayName(String category, {GameManifest? manifest}) {
+  final fromManifest = manifest?.findPoiCategory(category);
+  if (fromManifest != null) {
+    return fromManifest.label;
+  }
+
   switch (category) {
+    case 'shops_customization':
+      return 'Shops & Customization';
+    case 'safehouses_properties':
+      return 'Safehouses & Properties';
+    case 'activities':
+      return 'Activities & Challenges';
+    case 'collectibles_secrets':
+      return 'Collectibles & Secrets';
+    case 'rare_spawns':
+      return 'Rare Vehicles & Pickups';
     case 'collectibles':
       return 'Collectibles';
     case 'stunts':
@@ -98,12 +144,21 @@ String getCategoryDisplayName(String category) {
       return 'Secrets & World';
     default:
       if (category.isEmpty) return '';
-      return category[0].toUpperCase() + category.substring(1).replaceAll('_', ' ');
+      return category[0].toUpperCase() +
+          category.substring(1).replaceAll('_', ' ');
   }
 }
 
 /// Returns a human-friendly display name for subcategory keys.
-String getSubcategoryDisplayName(String subCategory) {
+String getSubcategoryDisplayName(
+  String subCategory, {
+  GameManifest? manifest,
+}) {
+  final fromManifest = manifest?.findPoiSubcategory(subCategory);
+  if (fromManifest != null) {
+    return fromManifest.filterLabel;
+  }
+
   switch (subCategory) {
     case 'spaceship_parts':
       return 'Spaceship Parts';
@@ -134,11 +189,35 @@ String getSubcategoryDisplayName(String subCategory) {
       return 'Rare Vehicle Spawns';
     case 'encounters':
       return 'Encounters & Pickups';
+    // GTA VI subcategories
+    case 'vehicle_workshops':
+      return 'Vehicle Workshops';
+    case 'clothing_stores':
+      return 'Clothing Stores';
+    case 'salons_barbers':
+      return 'Salons & Barbers';
+    case 'weapon_shops':
+      return 'Weapon Shops';
+    case 'tattoo_parlors':
+      return 'Tattoo Parlors';
+    case 'world_activities':
+      return 'World Activities';
+    case 'races':
+      return 'Races';
+    case 'challenges':
+      return 'Stunts & Challenges';
+    case 'collectibles':
+      return 'Collectibles';
+    case 'wildlife_scans':
+      return 'Wildlife & Photo Spots';
+    case 'weapon_pickups':
+      return 'Weapon Pickups';
     default:
       if (subCategory.isEmpty) return '';
       return subCategory
           .split('_')
-          .map((word) => word.isNotEmpty ? word[0].toUpperCase() + word.substring(1) : '')
+          .map((word) =>
+              word.isNotEmpty ? word[0].toUpperCase() + word.substring(1) : '')
           .join(' ');
   }
 }
@@ -314,40 +393,122 @@ class MapFilterNotifier extends StateNotifier<MapFilterState> {
   static const String kEnabledSubcategoriesPrefKey = 'map_enabled_subcategories';
   static const String kHideCollectedPinsPrefKey = 'map_hide_collected_pins';
 
+  static String enabledSubcategoriesPrefKeyForGame(String gameId) =>
+      '${kEnabledSubcategoriesPrefKey}_$gameId';
+
+  static String hideCollectedPinsPrefKeyForGame(String gameId) =>
+      '${kHideCollectedPinsPrefKey}_$gameId';
+
+  final String _gameId;
   final SharedPreferences? _prefs;
+  final Set<String> _defaultSubcategories;
+  final Set<String> _allSubcategories;
+  final Map<String, List<String>> _categorySubcategories;
   bool _isInitialized = false;
 
-  MapFilterNotifier([Set<String>? initialSubcategories, SharedPreferences? prefs])
-      : _prefs = prefs,
+  MapFilterNotifier([
+    Set<String>? initialSubcategories,
+    SharedPreferences? prefs,
+  ])  : _gameId = 'gtav',
+        _prefs = prefs,
+        _defaultSubcategories = MapFilterState.defaultInitialSubcategories,
+        _allSubcategories = MapFilterState.allDefaultSubcategories,
+        _categorySubcategories = MapFilterState.categorySubcategories,
         super(MapFilterState(
           enabledSubcategories: initialSubcategories ??
-              _loadSavedSubcategories(prefs) ??
+              _loadSavedSubcategories(prefs, 'gtav') ??
               MapFilterState.defaultInitialSubcategories,
         ));
 
-  static Set<String>? _loadSavedSubcategories(SharedPreferences? prefs) {
-    if (prefs == null || !prefs.containsKey(kEnabledSubcategoriesPrefKey)) {
-      return null;
+  MapFilterNotifier.forGame({
+    required String gameId,
+    GameManifest? manifest,
+    SharedPreferences? prefs,
+    Set<String>? initialSubcategories,
+  })  : _gameId = gameId,
+        _prefs = prefs,
+        _defaultSubcategories = _resolveDefaultSubcategories(manifest),
+        _allSubcategories = _resolveAllSubcategories(manifest),
+        _categorySubcategories = _resolveCategorySubcategories(manifest),
+        super(MapFilterState(
+          enabledSubcategories: initialSubcategories ??
+              _loadSavedSubcategories(prefs, gameId) ??
+              _resolveDefaultSubcategories(manifest),
+        ));
+
+  static Set<String> _resolveDefaultSubcategories(GameManifest? manifest) {
+    if (manifest != null && manifest.poiCategories.isNotEmpty) {
+      return manifest.defaultEnabledPoiSubcategories;
     }
-    final saved = prefs.getStringList(kEnabledSubcategoriesPrefKey);
-    return saved?.toSet();
+    return MapFilterState.defaultInitialSubcategories;
+  }
+
+  static Set<String> _resolveAllSubcategories(GameManifest? manifest) {
+    if (manifest != null && manifest.poiCategories.isNotEmpty) {
+      return manifest.allPoiSubcategories;
+    }
+    return MapFilterState.allDefaultSubcategories;
+  }
+
+  static Map<String, List<String>> _resolveCategorySubcategories(
+    GameManifest? manifest,
+  ) {
+    if (manifest != null && manifest.poiCategories.isNotEmpty) {
+      return {
+        for (final cat in manifest.poiCategories)
+          cat.id: cat.subcategories.map((s) => s.id).toList(growable: false),
+      };
+    }
+    return MapFilterState.categorySubcategories;
+  }
+
+  static Set<String>? _loadSavedSubcategories(
+    SharedPreferences? prefs,
+    String gameId,
+  ) {
+    if (prefs == null) return null;
+    final scopedKey = enabledSubcategoriesPrefKeyForGame(gameId);
+    if (prefs.containsKey(scopedKey)) {
+      return prefs.getStringList(scopedKey)?.toSet();
+    }
+    if (gameId == 'gtav' && prefs.containsKey(kEnabledSubcategoriesPrefKey)) {
+      final legacy = prefs.getStringList(kEnabledSubcategoriesPrefKey);
+      if (legacy != null) {
+        prefs.setStringList(scopedKey, legacy);
+        return legacy.toSet();
+      }
+    }
+    return null;
   }
 
   void _persist() {
     _prefs?.setStringList(
-      kEnabledSubcategoriesPrefKey,
+      enabledSubcategoriesPrefKeyForGame(_gameId),
       state.enabledSubcategories.toList(),
     );
   }
 
+  Iterable<String> _resolveSubcategoriesForGroup(
+    dynamic categoryOrSubcategories,
+  ) {
+    if (categoryOrSubcategories is String) {
+      return _categorySubcategories[categoryOrSubcategories] ??
+          [categoryOrSubcategories];
+    }
+    return categoryOrSubcategories as Iterable<String>;
+  }
+
   /// Checks if a subcategory is enabled.
-  bool isSubcategoryEnabled(String subCategory) => state.isSubcategoryEnabled(subCategory);
+  bool isSubcategoryEnabled(String subCategory) =>
+      state.isSubcategoryEnabled(subCategory);
 
   /// Checks if all subcategories in a category are enabled.
-  bool isCategoryFullyEnabled(dynamic category) => state.isCategoryFullyEnabled(category);
+  bool isCategoryFullyEnabled(dynamic category) =>
+      state.isCategoryFullyEnabled(_resolveSubcategoriesForGroup(category));
 
   /// Checks if a category is partially enabled.
-  bool isCategoryPartiallyEnabled(dynamic category) => state.isCategoryPartiallyEnabled(category);
+  bool isCategoryPartiallyEnabled(dynamic category) =>
+      state.isCategoryPartiallyEnabled(_resolveSubcategoriesForGroup(category));
 
   /// Toggles an individual subcategory on or off.
   void toggleSubcategory(String subCategory) {
@@ -363,13 +524,15 @@ class MapFilterNotifier extends StateNotifier<MapFilterState> {
 
   /// Toggles an entire category group on or off.
   void toggleCategoryGroup(dynamic categoryOrSubcategories) {
-    state = state.toggleCategoryGroup(categoryOrSubcategories);
+    state = state.toggleCategoryGroup(
+      _resolveSubcategoriesForGroup(categoryOrSubcategories),
+    );
     _persist();
   }
 
   /// Enables all subcategories.
   void enableAll([Iterable<String>? subcategories]) {
-    state = state.enableAll(subcategories);
+    state = state.enableAll(subcategories ?? _allSubcategories);
     _persist();
   }
 
@@ -379,9 +542,9 @@ class MapFilterNotifier extends StateNotifier<MapFilterState> {
     _persist();
   }
 
-  /// Resets filters to the default initial subcategories (`services`).
+  /// Resets filters to the default initial subcategories for the active game.
   void resetToDefaults() {
-    state = state.resetToDefaults();
+    state = MapFilterState(enabledSubcategories: _defaultSubcategories);
     _persist();
   }
 
@@ -395,8 +558,8 @@ class MapFilterNotifier extends StateNotifier<MapFilterState> {
     if (!_isInitialized && categories.isNotEmpty) {
       final current = Set<String>.from(state.enabledSubcategories);
       for (final cat in categories) {
-        if (MapFilterState.categorySubcategories.containsKey(cat)) {
-          current.addAll(MapFilterState.categorySubcategories[cat]!);
+        if (_categorySubcategories.containsKey(cat)) {
+          current.addAll(_categorySubcategories[cat]!);
         } else {
           current.add(cat);
         }
@@ -408,15 +571,22 @@ class MapFilterNotifier extends StateNotifier<MapFilterState> {
   }
 }
 
-/// Central filter state provider
-final mapFilterProvider = StateNotifierProvider<MapFilterNotifier, MapFilterState>((ref) {
+/// Central filter state provider scoped to [currentGameIdProvider].
+final mapFilterProvider =
+    StateNotifierProvider<MapFilterNotifier, MapFilterState>((ref) {
+  final gameId = ref.watch(currentGameIdProvider);
+  final manifest = ref.watch(gameRegistryProvider).getGame(gameId);
   SharedPreferences? prefs;
   try {
     prefs = ref.watch(sharedPreferencesProvider);
   } catch (_) {
     prefs = null;
   }
-  return MapFilterNotifier(null, prefs);
+  return MapFilterNotifier.forGame(
+    gameId: gameId,
+    manifest: manifest,
+    prefs: prefs,
+  );
 });
 
 /// Telemetry statistics for an individual subcategory
@@ -477,12 +647,15 @@ class MapCompletionSummary {
 
 /// Real-time summary provider computing completion percentages across all collectables and subcategories
 final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
+  final gameId = ref.watch(currentGameIdProvider);
+  final manifest = ref.watch(gameRegistryProvider).getGame(gameId);
   final pois = ref.watch(mapPoiProvider).valueOrNull ?? [];
   final collectedIds = ref.watch(collectionTrackerProvider);
 
   final allCollectables = pois.where((p) => p.isCollectable).toList();
   final totalCollectable = allCollectables.length;
-  final collectedTotal = allCollectables.where((p) => collectedIds.contains(p.id)).length;
+  final collectedTotal =
+      allCollectables.where((p) => collectedIds.contains(p.id)).length;
 
   // Group POIs by category
   final Map<String, List<MapPointOfInterest>> poisByCategory = {};
@@ -490,15 +663,14 @@ final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
     poisByCategory.putIfAbsent(poi.category, () => []).add(poi);
   }
 
-  // Canonical category ordering
+  // Canonical category ordering from active manifest (or legacy GTAV order)
+  final manifestOrder = (manifest != null && manifest.poiCategories.isNotEmpty)
+      ? manifest.poiCategories.map((c) => c.id).toList(growable: false)
+      : const ['collectibles', 'stunts', 'services', 'secrets_world'];
+
   final orderedCategories = <String>[
-    'collectibles',
-    'stunts',
-    'services',
-    'secrets_world',
-    ...poisByCategory.keys.where(
-      (c) => !['collectibles', 'stunts', 'services', 'secrets_world'].contains(c),
-    ),
+    ...manifestOrder,
+    ...poisByCategory.keys.where((c) => !manifestOrder.contains(c)),
   ];
 
   final List<CategoryCompletionStats> categoryStatsList = [];
@@ -509,7 +681,10 @@ final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
       continue;
     }
 
-    final definedOrder = MapFilterState.categorySubcategories[category] ?? [];
+    final catConfig = manifest?.findPoiCategory(category);
+    final definedOrder = catConfig != null
+        ? catConfig.subcategories.map((s) => s.id).toList(growable: false)
+        : (MapFilterState.categorySubcategories[category] ?? const <String>[]);
     final subCatKeys = catPois.map((p) => p.subCategory).toSet().toList();
     subCatKeys.sort((a, b) {
       final idxA = definedOrder.indexOf(a);
@@ -524,13 +699,14 @@ final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
     for (final subCat in subCatKeys) {
       final subPois = catPois.where((p) => p.subCategory == subCat).toList();
       final subTotal = subPois.length;
-      final subCollected = subPois.where((p) => collectedIds.contains(p.id)).length;
+      final subCollected =
+          subPois.where((p) => collectedIds.contains(p.id)).length;
       final isSubCollectable = subPois.any((p) => p.isCollectable);
 
       subStatsList.add(
         SubcategoryCompletionStats(
           subCategory: subCat,
-          displayName: getSubcategoryDisplayName(subCat),
+          displayName: getSubcategoryDisplayName(subCat, manifest: manifest),
           totalCount: subTotal,
           collectedCount: subCollected,
           isCollectable: isSubCollectable,
@@ -545,7 +721,8 @@ final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
 
     if (catCollectables.isNotEmpty) {
       catTotal = catCollectables.length;
-      catCollected = catCollectables.where((p) => collectedIds.contains(p.id)).length;
+      catCollected =
+          catCollectables.where((p) => collectedIds.contains(p.id)).length;
     } else {
       catTotal = catPois.length;
       catCollected = catPois.where((p) => collectedIds.contains(p.id)).length;
@@ -554,7 +731,7 @@ final mapCompletionSummaryProvider = Provider<MapCompletionSummary>((ref) {
     categoryStatsList.add(
       CategoryCompletionStats(
         category: category,
-        displayName: getCategoryDisplayName(category),
+        displayName: getCategoryDisplayName(category, manifest: manifest),
         totalCount: catTotal,
         collectedCount: catCollected,
         subcategoryStats: subStatsList,

@@ -1,0 +1,346 @@
+[
+  {
+    "id": "w6_vice_combat_pistol",
+    "title": "Hawk & Little Combat 9mm",
+    "category": "Weapons",
+    "subCategory": "Pistols",
+    "stats": {
+      "Damage": 0.34,
+      "Fire Rate": 0.56,
+      "Accuracy": 0.72,
+      "Range": 0.45
+    },
+    "description": "Polymer-framed tactical 9mm sidearm with crisp trigger reset, fast reload speed, and under-barrel flashlight rail.",
+    "thumbnailUrl": "",
+    "price": 3200,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown",
+      "amb_gunshop_heartland"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice",
+      "Ambrosia Sporting & Surplus"
+    ],
+    "acquisitionTips": [
+      "Fit the suppressor early for silent safehouse and warehouse infiltrations.",
+      "Extended magazine doubles capacity to 24 rounds for drive-by defense."
+    ],
+    "metadata": {
+      "caliber": "9x19mm",
+      "magazineSize": 12,
+      "attachments": ["Suppressor", "Extended Clip", "Flashlight"]
+    }
+  },
+  {
+    "id": "w6_heavy_revolver_mk2",
+    "title": "Vom Feuer .44 Magnum",
+    "category": "Weapons",
+    "subCategory": "Pistols",
+    "stats": {
+      "Damage": 0.86,
+      "Fire Rate": 0.24,
+      "Accuracy": 0.78,
+      "Range": 0.62
+    },
+    "description": "Heavy-frame six-shot revolver delivering single-shot stopping power against armored enforcers and pursuit vehicle engines.",
+    "thumbnailUrl": "",
+    "price": 8900,
+    "currency": "USD",
+    "region": "Ambrosia",
+    "relatedPoiId": "amb_gunshop_heartland",
+    "locationPoiIds": [
+      "amb_gunshop_heartland",
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Ambrosia Sporting & Surplus",
+      "Ammu-Nation Downtown Vice"
+    ],
+    "acquisitionTips": [
+      "Aim for headshots or vehicle fuel tanks to maximize six-round cylinder efficiency.",
+      "Hollow-point rounds boost unarmored stopping power significantly."
+    ],
+    "metadata": {
+      "caliber": ".44 Magnum",
+      "magazineSize": 6,
+      "attachments": ["Holographic Sight", "Heavy Barrel"]
+    }
+  },
+  {
+    "id": "w6_tactical_smg",
+    "title": "Shrewsbury MP-90 Tactical",
+    "category": "Weapons",
+    "subCategory": "SMGs",
+    "stats": {
+      "Damage": 0.41,
+      "Fire Rate": 0.84,
+      "Accuracy": 0.64,
+      "Range": 0.48
+    },
+    "description": "Compact close-quarters submachine gun prized for low recoil, high cyclic rate, and effortless one-handed vehicle firing.",
+    "thumbnailUrl": "",
+    "price": 11500,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice"
+    ],
+    "acquisitionTips": [
+      "Ideal primary drive-by weapon during Vice City convoy ambushes.",
+      "Pair with a red-dot optic for tight burst control inside tight interiors."
+    ],
+    "metadata": {
+      "caliber": "9x19mm",
+      "magazineSize": 30,
+      "attachments": ["Red Dot Sight", "Suppressor", "Grip"]
+    }
+  },
+  {
+    "id": "w6_micro_pdw",
+    "title": "Hawk & Little Kestrel PDW",
+    "category": "Weapons",
+    "subCategory": "SMGs",
+    "stats": {
+      "Damage": 0.44,
+      "Fire Rate": 0.78,
+      "Accuracy": 0.68,
+      "Range": 0.52
+    },
+    "description": "Concealable personal defense weapon fitted with an integrated foregrip and armor-piercing 4.6mm rounds.",
+    "thumbnailUrl": "",
+    "price": 14800,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown",
+      "amb_gunshop_heartland"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice",
+      "Ambrosia Sporting & Surplus"
+    ],
+    "acquisitionTips": [
+      "Compact enough to carry discreetly inside duffel bags during side jobs.",
+      "Drum magazine upgrade sustains suppressive fire against SWAT squads."
+    ],
+    "metadata": {
+      "caliber": "4.6x30mm",
+      "magazineSize": 40,
+      "attachments": ["Drum Magazine", "Suppressor", "Scope"]
+    }
+  },
+  {
+    "id": "w6_leonida_pump_shotgun",
+    "title": "Shrewsbury Leonida 12G Pump",
+    "category": "Weapons",
+    "subCategory": "Shotguns",
+    "stats": {
+      "Damage": 0.82,
+      "Fire Rate": 0.28,
+      "Accuracy": 0.52,
+      "Range": 0.28
+    },
+    "description": "Weatherproof marine-finish 12-gauge pump shotgun built to survive Grassrivers humidity and clear tight rooms fast.",
+    "thumbnailUrl": "",
+    "price": 5400,
+    "currency": "USD",
+    "region": "Ambrosia",
+    "relatedPoiId": "amb_gunshop_heartland",
+    "locationPoiIds": [
+      "amb_gunshop_heartland",
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Ambrosia Sporting & Surplus",
+      "Ammu-Nation Downtown Vice"
+    ],
+    "acquisitionTips": [
+      "Devastating at doorway ranges; also breaches armored van rear latches.",
+      "Switch to slug shells at the gunsmith for medium-range stopping power."
+    ],
+    "metadata": {
+      "caliber": "12 Gauge",
+      "magazineSize": 8,
+      "attachments": ["Flashlight", "Slug Shells"]
+    }
+  },
+  {
+    "id": "w6_semi_auto_shotgun",
+    "title": "Vom Feuer Sweeper 12G",
+    "category": "Weapons",
+    "subCategory": "Shotguns",
+    "stats": {
+      "Damage": 0.78,
+      "Fire Rate": 0.54,
+      "Accuracy": 0.48,
+      "Range": 0.25
+    },
+    "description": "Gas-operated semi-automatic combat shotgun capable of rapid follow-up blasts during chaotic warehouse firefights.",
+    "thumbnailUrl": "",
+    "price": 16200,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice"
+    ],
+    "acquisitionTips": [
+      "Keep extra buckshot stocked—rapid fire drains the tube quickly.",
+      "Pairs well with heavy armor when clearing Vice Metro club basements."
+    ],
+    "metadata": {
+      "caliber": "12 Gauge",
+      "magazineSize": 10,
+      "attachments": ["Extended Tube", "Grip"]
+    }
+  },
+  {
+    "id": "w6_carbine_m4a",
+    "title": "Hawk & Little Carbine MK-VI",
+    "category": "Weapons",
+    "subCategory": "Rifles",
+    "stats": {
+      "Damage": 0.58,
+      "Fire Rate": 0.74,
+      "Accuracy": 0.81,
+      "Range": 0.76
+    },
+    "description": "Modular 5.56mm tactical carbine prized as the gold standard for mid-range gunfights across Leonida.",
+    "thumbnailUrl": "",
+    "price": 24500,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown",
+      "amb_gunshop_heartland"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice",
+      "Ambrosia Sporting & Surplus"
+    ],
+    "acquisitionTips": [
+      "Add the angled foregrip and tactical optic to lock down mid-range sightlines.",
+      "Reliable workhorse for multi-wave heist escapes."
+    ],
+    "metadata": {
+      "caliber": "5.56x45mm",
+      "magazineSize": 30,
+      "attachments": ["ACOG Scope", "Suppressor", "Angled Grip"]
+    }
+  },
+  {
+    "id": "w6_gellhorn_longshot",
+    "title": "Coil Longshot .338",
+    "category": "Weapons",
+    "subCategory": "Snipers",
+    "stats": {
+      "Damage": 0.96,
+      "Fire Rate": 0.18,
+      "Accuracy": 0.95,
+      "Range": 0.98
+    },
+    "description": "Long-action precision bolt rifle capable of disabling pursuit vehicles and eliminating targets from coastal ridge distances.",
+    "thumbnailUrl": "",
+    "price": 42000,
+    "currency": "USD",
+    "region": "Port Gellhorn",
+    "relatedPoiId": "pg_pickup_heavy_sniper",
+    "locationPoiIds": [
+      "pg_pickup_heavy_sniper",
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Cargo Crane #3 Catwalk (Port Gellhorn)",
+      "Ammu-Nation Downtown Vice"
+    ],
+    "acquisitionTips": [
+      "Pick up a free unit atop Cargo Crane #3 in Port Gellhorn before buying.",
+      "Thermal scope attachment cuts cleanly through Grassrivers night fog."
+    ],
+    "metadata": {
+      "caliber": ".338 Lapua",
+      "magazineSize": 5,
+      "attachments": ["Thermal Scope", "Muzzle Brake"]
+    }
+  },
+  {
+    "id": "w6_compact_launcher",
+    "title": "Vom Feuer M79 Thumper",
+    "category": "Weapons",
+    "subCategory": "Heavy",
+    "stats": {
+      "Damage": 0.98,
+      "Fire Rate": 0.15,
+      "Accuracy": 0.65,
+      "Range": 0.62
+    },
+    "description": "Break-action 40mm grenade launcher built to clear roadblocks, armored vans, and pursuit helicopters in one blast.",
+    "thumbnailUrl": "",
+    "price": 55000,
+    "currency": "USD",
+    "region": "Vice City",
+    "relatedPoiId": "vc_ammu_downtown",
+    "locationPoiIds": [
+      "vc_ammu_downtown"
+    ],
+    "spawnLocations": [
+      "Ammu-Nation Downtown Vice (Unlocked after Act II)"
+    ],
+    "acquisitionTips": [
+      "Aim slightly above distant roadblocks to account for grenade arc drop.",
+      "Carry smoke rounds for clean extraction cover under heavy police fire."
+    ],
+    "metadata": {
+      "caliber": "40mm HE",
+      "magazineSize": 1,
+      "attachments": ["Smoke Shells", "HE Frag"]
+    }
+  },
+  {
+    "id": "w6_everglades_machete",
+    "title": "Kalaga Carbon Trail Machete",
+    "category": "Weapons",
+    "subCategory": "Melee",
+    "stats": {
+      "Damage": 0.55,
+      "Fire Rate": 0.52,
+      "Accuracy": 0.90,
+      "Range": 0.12
+    },
+    "description": "Full-tang carbon-steel brush machete balanced for silent close-range takedowns and backcountry survival.",
+    "thumbnailUrl": "",
+    "price": 850,
+    "currency": "USD",
+    "region": "Mount Kalaga National Park",
+    "relatedPoiId": "mk_pickup_machete",
+    "locationPoiIds": [
+      "mk_pickup_machete",
+      "amb_gunshop_heartland"
+    ],
+    "spawnLocations": [
+      "Mount Kalaga Ranger Cabin",
+      "Ambrosia Sporting & Surplus"
+    ],
+    "acquisitionTips": [
+      "Collectible for free behind the abandoned Mount Kalaga ranger cabin.",
+      "Completely silent—draws zero attention from nearby guards."
+    ],
+    "metadata": {
+      "bladeLength": "18 in",
+      "stealth": true,
+      "attachments": []
+    }
+  }
+]
