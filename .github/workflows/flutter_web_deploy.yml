@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main # Or your default branch name
+      - feat/gta6-edition
+  wokrflow_dispatch:
 
 permissions:
   contents: read
