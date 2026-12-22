@@ -13,9 +13,9 @@ import 'package:game_companion_sdk/sdk/models/guide_article.dart';
 import 'package:game_companion_sdk/ui/providers/guides_provider.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:game_companion_sdk/ui/screens/map_tab.dart';
 import 'package:game_companion_sdk/sdk/map/poi_provider.dart';
-import 'package:game_companion_sdk/sdk/storage/collection_tracker.dart';
 
 void main() {
   testWidgets('SearchScreen renders empty query correctly in AppBar', (WidgetTester tester) async {
@@ -548,7 +548,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
         wikiItemsProvider.overrideWith((ref) => Future.value([])),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
         poiProvider.overrideWith((ref) => Future.value(testPois)),

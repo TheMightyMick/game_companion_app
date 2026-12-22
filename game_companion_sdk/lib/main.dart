@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'ui/providers/custom_pin_provider.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/screens/splash_screen.dart';
 import 'ui/screens/shell_screen.dart';
@@ -10,8 +12,6 @@ import 'ui/screens/wiki_tab.dart';
 import 'ui/screens/guides_tab.dart';
 import 'ui/screens/search_screen.dart';
 import 'ui/screens/wiki_detail_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'sdk/storage/collection_tracker.dart';
 import 'sdk/models/wiki_item.dart';
 
 void main() async {
@@ -30,7 +30,7 @@ void main() async {
   runApp(
     ProviderScope(
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
       ],
       child: const GameCompanionApp(),
     ),

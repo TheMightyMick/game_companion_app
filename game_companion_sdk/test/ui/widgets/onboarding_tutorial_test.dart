@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:game_companion_sdk/sdk/storage/collection_tracker.dart';
+import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:game_companion_sdk/ui/providers/onboarding_provider.dart';
 import 'package:game_companion_sdk/ui/screens/shell_screen.dart';
 import 'package:game_companion_sdk/ui/widgets/onboarding_tutorial_overlay.dart';
@@ -16,7 +16,7 @@ void main() {
 
       final container1 = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
 
@@ -32,7 +32,7 @@ void main() {
       // Second session: remembers completion
       final container2 = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
       expect(container2.read(onboardingCompletedProvider), isTrue);
@@ -51,7 +51,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
 
@@ -121,7 +121,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
 

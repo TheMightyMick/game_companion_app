@@ -273,7 +273,7 @@ void main() {
         // Verify GTAV markers render under GTAV calibration and show GTAV coords.
         expect(findVisibleMapMarkerKeys(tester), isNotEmpty);
         await submitGlobalSearch(tester, 'Stunt Jump #01 - Del Perro Pier');
-        await tester.tap(find.text('Stunt Jump #01 - Del Perro Pier').first);
+        await tester.tap(findSearchResult('Stunt Jump #01 - Del Perro Pier').first);
         await waitForPoiSheetAfterJump(tester);
 
         expect(find.text('Coordinates: -1650.0, -1020.0'), findsOneWidget);
@@ -402,7 +402,7 @@ void main() {
 
         // Jump straight to the collectable via GlobalSearchBar so it is centered and its sheet opens.
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         await scrollAndTap(tester, find.text('Mark as Collected'));

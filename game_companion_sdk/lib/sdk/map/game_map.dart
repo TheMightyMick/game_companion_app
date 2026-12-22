@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_cancellable_tile_provider/flutter_map_cancellable_tile_provider.dart';
 import 'package:latlong2/latlong.dart';
 
-class GameMap extends StatelessWidget {
+class GameMap extends StatefulWidget {
   final String tileUrlTemplate;
   final String fallbackAsset;
+  final String? baseMapAsset;
   final List<Marker> markers;
   final LatLngBounds? bounds;
+  final LatLngBounds? imageBounds;
+  final LatLngBounds? tileBounds;
+  final bool instantaneousTileDisplay;
   final MapController? mapController;
   final LatLng initialCenter;
   final double initialZoom;
@@ -14,6 +19,10 @@ class GameMap extends StatelessWidget {
   final double maxZoom;
   final TileProvider? tileProvider;
   final TapCallback? onTap;
+
+  /// Lowest zoom level the tile server provides completely; below this,
+  /// tiles from this level are downscaled instead of requesting sparse levels.
+  final int minNativeZoom;
 
   /// Highest zoom level the tile server actually provides. Beyond this the
   /// tiles from this level are upscaled instead of requesting missing tiles.
@@ -26,13 +35,18 @@ class GameMap extends StatelessWidget {
     super.key,
     required this.tileUrlTemplate,
     required this.fallbackAsset,
+    this.baseMapAsset,
     required this.markers,
     this.bounds,
+    this.imageBounds,
+    this.tileBounds,
+    this.instantaneousTileDisplay = false,
     this.mapController,
     this.initialCenter = const LatLng(0, 0),
     this.initialZoom = 2.8,
     this.minZoom = 1.5,
     this.maxZoom = 7.0,
+    this.minNativeZoom = 0,
     this.maxNativeZoom = 7,
     this.backgroundColor = const Color(0xFF1E5AA0),
     this.tileProvider,
@@ -40,48 +54,65 @@ class GameMap extends StatelessWidget {
   });
 
   @override
+  State<GameMap> createState() => _GameMapState();
+}
+
+class _GameMapState extends State<GameMap> {
+  // Created once per GameMap mount; TileLayer.dispose() closes its Dio client
+  // when this GameMap unmounts (e.g. when switching between gta6 and gtav).
+  late final TileProvider _ownedTileProvider =
+      CancellableNetworkTileProvider(silenceExceptions: true);
+
+  @override
   Widget build(BuildContext context) {
+    final overlayBounds = widget.imageBounds ?? widget.bounds;
     return FlutterMap(
-      mapController: mapController,
+      mapController: widget.mapController,
       options: MapOptions(
-        initialCenter: initialCenter,
-        initialZoom: initialZoom,
-        minZoom: minZoom,
-        maxZoom: maxZoom,
-        backgroundColor: backgroundColor,
-        onTap: onTap,
+        initialCenter: widget.initialCenter,
+        initialZoom: widget.initialZoom,
+        minZoom: widget.minZoom,
+        maxZoom: widget.maxZoom,
+        backgroundColor: widget.backgroundColor,
+        onTap: widget.onTap,
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
           enableMultiFingerGestureRace: true,
         ),
-        cameraConstraint: bounds != null
-            ? CameraConstraint.containCenter(bounds: bounds!)
+        cameraConstraint: widget.bounds != null
+            ? CameraConstraint.containCenter(bounds: widget.bounds!)
             : const CameraConstraint.unconstrained(),
         crs: const CrsSimple(),
       ),
       children: [
-        if (bounds != null)
+        if (overlayBounds != null &&
+            (widget.baseMapAsset != null || widget.tileBounds == null))
           OverlayImageLayer(
             overlayImages: [
               OverlayImage(
-                bounds: bounds!,
-                imageProvider: AssetImage(fallbackAsset),
+                bounds: overlayBounds,
+                imageProvider:
+                    AssetImage(widget.baseMapAsset ?? widget.fallbackAsset),
               )
-            ]
+            ],
           ),
         TileLayer(
-          urlTemplate: tileUrlTemplate,
-          maxNativeZoom: maxNativeZoom,
-          tileProvider: tileProvider ?? NetworkTileProvider(silenceExceptions: true),
+          urlTemplate: widget.tileUrlTemplate,
+          minNativeZoom: widget.minNativeZoom,
+          maxNativeZoom: widget.maxNativeZoom,
+          tileBounds: widget.tileBounds,
+          tileProvider: widget.tileProvider ?? _ownedTileProvider,
           panBuffer: 1,
-          keepBuffer: 3,
-          tileDisplay: const TileDisplay.fadeIn(
-            duration: Duration(milliseconds: 100),
-          ),
-          errorImage: AssetImage(fallbackAsset),
+          keepBuffer: widget.instantaneousTileDisplay ? 0 : 3,
+          tileDisplay: widget.instantaneousTileDisplay
+              ? const TileDisplay.instantaneous()
+              : const TileDisplay.fadeIn(
+                  duration: Duration(milliseconds: 100),
+                ),
+          errorImage: AssetImage(widget.fallbackAsset),
           errorTileCallback: (tile, error, stackTrace) {},
         ),
-        MarkerLayer(markers: markers),
+        MarkerLayer(markers: widget.markers),
       ],
     );
   }

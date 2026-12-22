@@ -7,7 +7,9 @@ import '../../sdk/models/map_poi.dart';
 import '../../sdk/models/wiki_item.dart';
 import '../../sdk/map/coords_helper.dart';
 import '../../sdk/map/target_map_position_provider.dart';
+import '../../sdk/registry/game_registry.dart';
 import '../../sdk/storage/collection_tracker.dart';
+import '../providers/personal_note_provider.dart';
 import '../utils/wiki_icon_helper.dart';
 import '../utils/poi_style_helper.dart';
 import '../../sdk/models/guide_article.dart';
@@ -232,13 +234,47 @@ class SearchScreen extends ConsumerWidget {
                                       ),
                                     ),
                                   ],
+                                  // Note indicator badge
+                                  if (poi != null &&
+                                      ref.read(personalNoteProvider(poi.id)) != null) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      key: Key('poi_note_indicator_${poi.id}'),
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.amber.withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.note_alt_outlined, size: 12, color: Colors.amber),
+                                          SizedBox(width: 2),
+                                          Text(
+                                            'Note',
+                                            style: TextStyle(
+                                              color: Colors.amber,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ],
                               )
                             : Text(item.subtitle),
                         trailing: const Icon(Icons.chevron_right, size: 20),
                         onTap: () {
                           if (poi != null) {
-                            final coords = inGameToMapCoords(poi.gameX, poi.gameY);
+                            final manifest = ref.read(activeGameManifestProvider);
+                            final calibration = manifest?.mapConfig?.calibration ?? kGtavMapCalibration;
+                            final coords = inGameToMapCoordsForGame(
+                              poi.gameX,
+                              poi.gameY,
+                              calibration,
+                            );
                             ref.read(targetMapPositionProvider.notifier).state = TargetMapPosition(
                               position: coords,
                               zoom: 4.5,

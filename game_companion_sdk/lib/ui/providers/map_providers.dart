@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../sdk/map/poi_provider.dart';
+import 'custom_pin_provider.dart';
 import '../../sdk/models/game_manifest.dart';
 import '../../sdk/models/map_poi.dart';
 import '../../sdk/registry/game_registry.dart';
@@ -69,12 +70,7 @@ final activeMapLayerConfigProvider = Provider<MapLayerConfig?>((ref) {
 /// Controls whether collected/completed POIs are completely hidden from the map
 final hideCollectedPinsProvider = StateProvider<bool>((ref) {
   final gameId = ref.watch(currentGameIdProvider);
-  SharedPreferences? prefs;
-  try {
-    prefs = ref.watch(sharedPreferencesProvider);
-  } catch (_) {
-    prefs = null;
-  }
+  final prefs = ref.watch(sharedPreferencesProvider);
   final scopedKey = MapFilterNotifier.hideCollectedPinsPrefKeyForGame(gameId);
   if (prefs != null &&
       gameId == 'gtav' &&
@@ -576,12 +572,7 @@ final mapFilterProvider =
     StateNotifierProvider<MapFilterNotifier, MapFilterState>((ref) {
   final gameId = ref.watch(currentGameIdProvider);
   final manifest = ref.watch(gameRegistryProvider).getGame(gameId);
-  SharedPreferences? prefs;
-  try {
-    prefs = ref.watch(sharedPreferencesProvider);
-  } catch (_) {
-    prefs = null;
-  }
+  final prefs = ref.watch(sharedPreferencesProvider);
   return MapFilterNotifier.forGame(
     gameId: gameId,
     manifest: manifest,

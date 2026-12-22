@@ -10,7 +10,7 @@ import 'package:game_companion_sdk/sdk/models/map_poi.dart';
 import 'package:game_companion_sdk/sdk/models/search_result_item.dart';
 import 'package:game_companion_sdk/sdk/models/wiki_item.dart';
 import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
-import 'package:game_companion_sdk/sdk/storage/collection_tracker.dart';
+import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:game_companion_sdk/ui/providers/guides_provider.dart';
 import 'package:game_companion_sdk/ui/providers/map_providers.dart';
 import 'package:game_companion_sdk/ui/providers/search_providers.dart';
@@ -298,7 +298,7 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
 
       final container = ProviderContainer(
-        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        overrides: [sharedPreferencesProvider.overrideWith((ref) => prefs)],
       );
       addTearDown(container.dispose);
 
@@ -343,7 +343,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
           currentGameIdProvider.overrideWith((ref) => 'gtav'),
         ],
       );
@@ -390,7 +390,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
           mapPoiProvider.overrideWith((ref) => Future.value(pois)),
         ],
       );

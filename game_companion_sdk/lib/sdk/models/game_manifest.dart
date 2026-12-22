@@ -2,6 +2,7 @@ enum GameStatus { active, comingSoon }
 
 class MapCalibration {
   final double mapSize;
+  final double? mapHeight;
   final double leftX;
   final double topY;
   final double worldWidth;
@@ -9,11 +10,13 @@ class MapCalibration {
   final double initialZoom;
   final double minZoom;
   final double maxZoom;
+  final int minNativeZoom;
   final int maxNativeZoom;
   final double panMarginFactor;
 
   const MapCalibration({
     required this.mapSize,
+    this.mapHeight,
     required this.leftX,
     required this.topY,
     required this.worldWidth,
@@ -21,12 +24,16 @@ class MapCalibration {
     this.initialZoom = 2.5,
     this.minZoom = 1.0,
     this.maxZoom = 6.0,
+    this.minNativeZoom = 0,
     this.maxNativeZoom = 5,
     this.panMarginFactor = 0.4,
   });
 
-  double get gameUnitsPerMapUnitX => worldWidth / mapSize;
-  double get gameUnitsPerMapUnitY => worldHeight / mapSize;
+  double get effectiveMapWidth => mapSize;
+  double get effectiveMapHeight => mapHeight ?? mapSize;
+
+  double get gameUnitsPerMapUnitX => worldWidth / effectiveMapWidth;
+  double get gameUnitsPerMapUnitY => worldHeight / effectiveMapHeight;
 }
 
 class MapLayerConfig {
@@ -48,15 +55,40 @@ class MapLayerConfig {
 class GameMapConfig {
   final MapCalibration calibration;
   final String fallbackAsset;
+  final String? baseMapAsset;
+  final double? baseMapLeftX;
+  final double? baseMapTopY;
+  final double? baseMapRightX;
+  final double? baseMapBottomY;
+  final double? initialCenterX;
+  final double? initialCenterY;
+  final String? attribution;
   final List<MapLayerConfig> layers;
   final String defaultLayerId;
 
   const GameMapConfig({
     required this.calibration,
     this.fallbackAsset = 'assets/maps/fallback_tile.png',
+    this.baseMapAsset,
+    this.baseMapLeftX,
+    this.baseMapTopY,
+    this.baseMapRightX,
+    this.baseMapBottomY,
+    this.initialCenterX,
+    this.initialCenterY,
+    this.attribution,
     this.layers = const [],
     this.defaultLayerId = 'road',
   });
+
+  bool get hasBaseMapBounds =>
+      baseMapLeftX != null &&
+      baseMapTopY != null &&
+      baseMapRightX != null &&
+      baseMapBottomY != null;
+
+  bool get hasInitialCenter =>
+      initialCenterX != null && initialCenterY != null;
 
   MapLayerConfig? layerById(String id) {
     for (final layer in layers) {

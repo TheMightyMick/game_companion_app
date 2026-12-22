@@ -24,12 +24,14 @@ const MapCalibration kGtavMapCalibration = MapCalibration(
 const double kGtaMapSize = 43.0 / 128.0;
 
 bool _hasValidCalibration(MapCalibration cal) {
-  return cal.mapSize.isFinite &&
+  return cal.effectiveMapWidth.isFinite &&
+      cal.effectiveMapHeight.isFinite &&
       cal.worldWidth.isFinite &&
       cal.worldHeight.isFinite &&
       cal.leftX.isFinite &&
       cal.topY.isFinite &&
-      cal.mapSize > 0 &&
+      cal.effectiveMapWidth > 0 &&
+      cal.effectiveMapHeight > 0 &&
       cal.worldWidth > 0 &&
       cal.worldHeight > 0;
 }
@@ -44,11 +46,13 @@ LatLng inGameToMapCoordsForGame(
   if (!gameX.isFinite || !gameY.isFinite || !_hasValidCalibration(calibration)) {
     return const LatLng(0, 0);
   }
-  final double mapX =
-      (gameX - calibration.leftX) * calibration.mapSize / calibration.worldWidth;
+  final double mapX = (gameX - calibration.leftX) *
+      calibration.effectiveMapWidth /
+      calibration.worldWidth;
   // Higher in-game Y is further north, i.e. closer to the top of the image.
-  final double mapY =
-      -(calibration.topY - gameY) * calibration.mapSize / calibration.worldHeight;
+  final double mapY = -(calibration.topY - gameY) *
+      calibration.effectiveMapHeight /
+      calibration.worldHeight;
   return LatLng(mapY, mapX);
 }
 
@@ -65,9 +69,11 @@ LatLng inGameToMapCoordsForGame(
     return (gameX: calibration.leftX, gameY: calibration.topY);
   }
   double gameX = calibration.leftX +
-      (mapPoint.longitude / calibration.mapSize) * calibration.worldWidth;
+      (mapPoint.longitude / calibration.effectiveMapWidth) *
+          calibration.worldWidth;
   double gameY = calibration.topY +
-      (mapPoint.latitude / calibration.mapSize) * calibration.worldHeight;
+      (mapPoint.latitude / calibration.effectiveMapHeight) *
+          calibration.worldHeight;
   if (clampToWorld) {
     gameX = gameX.clamp(
       calibration.leftX,
@@ -83,36 +89,51 @@ LatLng inGameToMapCoordsForGame(
 
 /// Bounds of the map image in CrsSimple coordinates for [calibration].
 LatLngBounds mapBoundsForCalibration(MapCalibration calibration) {
-  final size = calibration.mapSize.isFinite && calibration.mapSize > 0
-      ? calibration.mapSize
+  final width = calibration.effectiveMapWidth.isFinite &&
+          calibration.effectiveMapWidth > 0
+      ? calibration.effectiveMapWidth
       : 1.0;
+  final height = calibration.effectiveMapHeight.isFinite &&
+          calibration.effectiveMapHeight > 0
+      ? calibration.effectiveMapHeight
+      : width;
   return LatLngBounds(
     const LatLng(0, 0),
-    LatLng(-size, size),
+    LatLng(-height, width),
   );
 }
 
 /// Panning bounds with margin around the map image for [calibration].
 LatLngBounds mapPanBoundsForCalibration(MapCalibration calibration) {
-  final size = calibration.mapSize.isFinite && calibration.mapSize > 0
-      ? calibration.mapSize
+  final width = calibration.effectiveMapWidth.isFinite &&
+          calibration.effectiveMapWidth > 0
+      ? calibration.effectiveMapWidth
       : 1.0;
+  final height = calibration.effectiveMapHeight.isFinite &&
+          calibration.effectiveMapHeight > 0
+      ? calibration.effectiveMapHeight
+      : width;
   final margin =
       calibration.panMarginFactor.isFinite && calibration.panMarginFactor >= 0
           ? calibration.panMarginFactor
           : 0.0;
   return LatLngBounds(
-    LatLng(size * margin, -size * margin),
-    LatLng(-size * (1.0 + margin), size * (1.0 + margin)),
+    LatLng(height * margin, -width * margin),
+    LatLng(-height * (1.0 + margin), width * (1.0 + margin)),
   );
 }
 
 /// Centre of the map image in CrsSimple coordinates for [calibration].
 LatLng mapCenterForCalibration(MapCalibration calibration) {
-  final size = calibration.mapSize.isFinite && calibration.mapSize > 0
-      ? calibration.mapSize
+  final width = calibration.effectiveMapWidth.isFinite &&
+          calibration.effectiveMapWidth > 0
+      ? calibration.effectiveMapWidth
       : 1.0;
-  return LatLng(-size / 2, size / 2);
+  final height = calibration.effectiveMapHeight.isFinite &&
+          calibration.effectiveMapHeight > 0
+      ? calibration.effectiveMapHeight
+      : width;
+  return LatLng(-height / 2, width / 2);
 }
 
 /// Bounds of the GTA V map image in CrsSimple coordinates.
@@ -158,10 +179,10 @@ MapPointOfInterest? findNearestPoi(
     final double dist;
     if (useCalibration) {
       final dx = (candidate.gameX - fromPoi.gameX) *
-          calibration.mapSize /
+          calibration.effectiveMapWidth /
           calibration.worldWidth;
       final dy = (candidate.gameY - fromPoi.gameY) *
-          calibration.mapSize /
+          calibration.effectiveMapHeight /
           calibration.worldHeight;
       dist = math.sqrt(dx * dx + dy * dy);
     } else {

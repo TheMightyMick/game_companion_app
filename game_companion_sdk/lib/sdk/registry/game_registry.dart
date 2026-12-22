@@ -30,45 +30,46 @@ class GameRegistry {
         'activities',
       ],
       mapConfig: GameMapConfig(
+        // Standardized gtadb.org in-game meter grid:
+        // x ∈ [-16384, +16384] (east), y ∈ [-16384, +16384] (north),
+        // mapW = 32768, mapH = 32768, zeroX = 16384, zeroY = 16384.
+        // At z=0 the full world is 4×4 tiles (1024 px -> mapSize = 4.0, 4*2^z tiles/axis).
         calibration: MapCalibration(
-          mapSize: 1.0,
-          leftX: 0.0,
-          topY: 10000.0,
-          worldWidth: 10000.0,
-          worldHeight: 10000.0,
-          initialZoom: 2.0,
-          minZoom: 1.0,
-          maxZoom: 6.0,
-          maxNativeZoom: 5,
-          panMarginFactor: 0.35,
+          mapSize: 4.0,
+          leftX: -16384.0,
+          topY: 16384.0,
+          worldWidth: 32768.0,
+          worldHeight: 32768.0,
+          initialZoom: 1.5,
+          minZoom: 0.0,
+          maxZoom: 4.0,
+          // Skip sparse z=1 (missing day/1/4/4.jpg); z=2 is 100% complete (99/99 tiles)
+          // and scales down cleanly for z < 2 with no blank ocean holes.
+          minNativeZoom: 2,
+          maxNativeZoom: 4,
+          panMarginFactor: 0.0,
         ),
         fallbackAsset: 'assets/maps/fallback_tile.png',
-        defaultLayerId: 'atlas',
+        // Exact gtadb.org `day` tile pyramid coverage bounds (z6 tiles x=34..167, y=34..206).
+        baseMapLeftX: -12032.0,
+        baseMapTopY: 12032.0,
+        baseMapRightX: 5120.0,
+        baseMapBottomY: -10112.0,
+        initialCenterX: -3400.0,
+        initialCenterY: 800.0,
+        attribution: 'Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+        defaultLayerId: 'day',
         layers: [
           MapLayerConfig(
-            id: 'atlas',
-            displayName: 'Leonida Atlas',
+            id: 'day',
+            displayName: 'Leonida Day',
+            // Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0
             urlTemplate:
-                'https://cdn.jsdelivr.net/gh/Mickymc95/game_companion_app@main/tiles/gta6/atlas/{z}/{x}/{y}.png',
-            backgroundColorHex: '#0B4F6C',
+                'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
+            backgroundColorHex: '#3090B0',
             iconKey: 'terrain',
           ),
-          MapLayerConfig(
-            id: 'satellite',
-            displayName: 'Satellite',
-            urlTemplate:
-                'https://cdn.jsdelivr.net/gh/Mickymc95/game_companion_app@main/tiles/gta6/satellite/{z}/{x}/{y}.png',
-            backgroundColorHex: '#0A2E47',
-            iconKey: 'satellite_alt',
-          ),
-          MapLayerConfig(
-            id: 'road',
-            displayName: 'Road',
-            urlTemplate:
-                'https://cdn.jsdelivr.net/gh/Mickymc95/game_companion_app@main/tiles/gta6/road/{z}/{x}/{y}.png',
-            backgroundColorHex: '#0E4D7A',
-            iconKey: 'map',
-          ),
+          // TODO: Enable gtadb.org `satellite,1` (z=0..7) layer once R2/CDN mirror is hosted.
         ],
       ),
       poiCategories: [

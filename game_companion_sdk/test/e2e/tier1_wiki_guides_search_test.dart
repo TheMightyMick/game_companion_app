@@ -461,7 +461,7 @@ void main() {
         final poiName = seedPois.first['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         expect(find.byKey(const Key('map_category_filter')), findsOneWidget);
@@ -481,7 +481,7 @@ void main() {
         final vehicleTitle = seedVehicles.first['title'] as String;
 
         await submitGlobalSearch(tester, vehicleTitle);
-        await tester.tap(find.text(vehicleTitle).first);
+        await tester.tap(findSearchResult(vehicleTitle).first);
         await pumpFrames(tester, count: 10);
 
         expect(

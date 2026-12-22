@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_companion_sdk/main.dart';
 import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
-import 'package:game_companion_sdk/sdk/storage/collection_tracker.dart';
+import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Standard E2E logical viewport (800x1200) preventing 600px vertical sheet/detail clipping.
@@ -97,7 +97,7 @@ Future<ProviderContainer> pumpCompanionApp(
     ProviderScope(
       key: UniqueKey(),
       overrides: [
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
       ],
       child: const GameCompanionApp(),
     ),
@@ -273,6 +273,17 @@ Future<void> submitGlobalSearch(WidgetTester tester, String query) async {
   await tester.enterText(searchField, query);
   await tester.testTextInput.receiveAction(TextInputAction.done);
   await flushRealAsync(tester);
+}
+
+/// Finds a search result [Text] widget matching [label], excluding any
+/// [EditableText] (such as [GlobalSearchBar] in the [AppBar]).
+Finder findSearchResult(String label) {
+  return find.descendant(
+    of: find.byType(ListTile),
+    matching: find.byWidgetPredicate(
+      (w) => w is Text && w.data == label,
+    ),
+  );
 }
 
 /// Waits >= 1300ms after a Search or "View on Map" jump so MapTab's 1000ms

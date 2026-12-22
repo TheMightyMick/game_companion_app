@@ -16,7 +16,7 @@ Future<void> _openFirstGta6CollectableSheet(WidgetTester tester) async {
   final poiName = collectable['name'] as String;
 
   await submitGlobalSearch(tester, poiName);
-  await tester.tap(find.text(poiName).first);
+  await tester.tap(findSearchResult(poiName).first);
   await waitForPoiSheetAfterJump(tester);
 }
 
@@ -106,7 +106,7 @@ void main() {
 
         // Collect 1 GTAV POI.
         await submitGlobalSearch(tester, 'Stunt Jump #01 - Del Perro Pier');
-        await tester.tap(find.text('Stunt Jump #01 - Del Perro Pier').first);
+        await tester.tap(findSearchResult('Stunt Jump #01 - Del Perro Pier').first);
         await waitForPoiSheetAfterJump(tester);
         await scrollAndTap(tester, find.text('Mark as Collected'));
         expect(find.textContaining('1/237 Found'), findsOneWidget);
@@ -160,14 +160,14 @@ void main() {
         final poiName = collectable['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
         await scrollAndTap(tester, find.text('Mark as Collected'));
         expect(find.textContaining('1/'), findsOneWidget);
 
         // Re-open same POI and uncollect.
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
         await scrollAndTap(tester, find.text('Mark as Uncollected'));
 
@@ -365,7 +365,7 @@ void main() {
         final poi = await _firstGta6Poi();
 
         await submitGlobalSearch(tester, poi['name'] as String);
-        await tester.tap(find.text(poi['name'] as String).first);
+        await tester.tap(findSearchResult(poi['name'] as String).first);
         await waitForPoiSheetAfterJump(tester);
 
         expect(find.byKey(const Key('poi_personal_note_section')), findsOneWidget);
@@ -383,7 +383,7 @@ void main() {
         final poiName = poi['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         await tester.ensureVisible(find.byKey(const Key('poi_note_text_field')));
@@ -419,7 +419,7 @@ void main() {
         final poiName = poi['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         await tester.ensureVisible(find.byKey(const Key('poi_note_text_field')));
@@ -439,7 +439,7 @@ void main() {
 
         // Reopen and edit.
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         expect(find.text('Initial note text'), findsOneWidget);
@@ -467,7 +467,7 @@ void main() {
         final poiName = poi['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         await tester.ensureVisible(find.byKey(const Key('poi_note_text_field')));
@@ -481,7 +481,7 @@ void main() {
         // Delete the saved note.
         if (find.byKey(const Key('poi_personal_note_section')).evaluate().isEmpty) {
           await submitGlobalSearch(tester, poiName);
-          await tester.tap(find.text(poiName).first);
+          await tester.tap(findSearchResult(poiName).first);
           await waitForPoiSheetAfterJump(tester);
         }
 
@@ -511,7 +511,7 @@ void main() {
         final poiName = poi['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
-        await tester.tap(find.text(poiName).first);
+        await tester.tap(findSearchResult(poiName).first);
         await waitForPoiSheetAfterJump(tester);
 
         await tester.ensureVisible(find.byKey(const Key('poi_note_text_field')));

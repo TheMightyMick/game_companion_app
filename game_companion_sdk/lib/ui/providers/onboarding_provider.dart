@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../sdk/storage/collection_tracker.dart';
+import 'custom_pin_provider.dart';
 
 /// Manages whether the user has completed (or dismissed) the interactive onboarding tutorial.
 class OnboardingNotifier extends StateNotifier<bool> {
@@ -33,12 +33,7 @@ class OnboardingNotifier extends StateNotifier<bool> {
 /// Provides whether the first-launch onboarding tutorial has been completed (`true` = hidden, `false` = active).
 final onboardingCompletedProvider =
     StateNotifierProvider<OnboardingNotifier, bool>((ref) {
-  SharedPreferences? prefs;
-  try {
-    prefs = ref.watch(sharedPreferencesProvider);
-  } catch (_) {
-    prefs = null;
-  }
+  final prefs = ref.watch(sharedPreferencesProvider);
   return OnboardingNotifier(prefs);
 });
 

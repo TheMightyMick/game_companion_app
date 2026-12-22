@@ -5,11 +5,14 @@ import '../../games/gtav/fixtures.dart';
 import '../../sdk/models/game_manifest.dart';
 import '../../sdk/models/guide_article.dart';
 import '../../sdk/registry/game_registry.dart';
+import '../../sdk/services/cdn_resolver_service.dart';
+import 'custom_pin_provider.dart';
 
 final guidesProvider = FutureProvider<List<GuideArticle>>((ref) async {
   final gameId = ref.watch(currentGameIdProvider);
   final registry = ref.watch(gameRegistryProvider);
   final manifest = registry.getGame(gameId);
+  final prefs = ref.watch(sharedPreferencesProvider);
 
   if (manifest?.status == GameStatus.comingSoon) {
     return const <GuideArticle>[];
@@ -17,6 +20,20 @@ final guidesProvider = FutureProvider<List<GuideArticle>>((ref) async {
 
   final assetPath =
       manifest?.resolvedGuidesDataFile ?? 'assets/data/${gameId}_guides.json';
+
+  final cachedList = CdnResolverService.readCachedPackJsonList(prefs, assetPath);
+  if (cachedList != null) {
+    try {
+      final guides = cachedList
+          .map((e) => GuideArticle.fromJson(e as Map<String, dynamic>))
+          .toList(growable: false);
+      if (guides.isNotEmpty) {
+        return guides;
+      }
+    } catch (_) {
+      // Fall back to bundled asset if cached entries are malformed
+    }
+  }
 
   try {
     final guidesStr = await rootBundle.loadString(assetPath);
