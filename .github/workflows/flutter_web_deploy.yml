@@ -5,7 +5,7 @@ on:
     branches:
       - main # Or your default branch name
       - feat/gta6-edition
-  wokrflow_dispatch:
+  workflow_dispatch:
 
 permissions:
   contents: read
