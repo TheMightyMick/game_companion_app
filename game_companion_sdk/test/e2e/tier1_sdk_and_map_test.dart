@@ -167,7 +167,7 @@ void main() {
     );
 
     testWidgets(
-      '[F2] Map layer switcher opens Map Style sheet, lists Leonida Atlas, and updates active layer to Satellite',
+      '[F2] Map layer switcher opens Map Style sheet, lists Leonida Day as active layer for gta6',
       (WidgetTester tester) async {
         await pumpCompanionApp(tester);
 
@@ -175,49 +175,19 @@ void main() {
         await pumpFrames(tester, count: 8);
 
         expect(find.text('Map Style'), findsOneWidget);
-        expect(find.text('Leonida Atlas'), findsOneWidget);
-        expect(find.text('Satellite'), findsOneWidget);
-        expect(find.text('Road'), findsOneWidget);
+        expect(find.text('Leonida Day'), findsOneWidget);
 
-        final initialAtlasTile = tester.widget<ListTile>(
+        final dayTile = tester.widget<ListTile>(
           find.ancestor(
-            of: find.text('Leonida Atlas'),
+            of: find.text('Leonida Day'),
             matching: find.byType(ListTile),
           ),
         );
-        final initialSatelliteTile = tester.widget<ListTile>(
-          find.ancestor(
-            of: find.text('Satellite'),
-            matching: find.byType(ListTile),
-          ),
-        );
-        expect(initialAtlasTile.selected, isTrue);
-        expect(initialSatelliteTile.selected, isFalse);
+        expect(dayTile.selected, isTrue);
 
-        await tester.tap(find.text('Satellite'));
+        await tester.tap(find.text('Leonida Day'));
         await pumpFrames(tester, count: 8);
         expect(find.text('Map Style'), findsNothing);
-
-        // Re-open switcher to verify active layer selection state persisted.
-        await tester.tap(find.byTooltip('Switch Map Layer'));
-        await pumpFrames(tester, count: 8);
-
-        final updatedAtlasTile = tester.widget<ListTile>(
-          find.ancestor(
-            of: find.text('Leonida Atlas'),
-            matching: find.byType(ListTile),
-          ),
-        );
-        final updatedSatelliteTile = tester.widget<ListTile>(
-          find.ancestor(
-            of: find.text('Satellite'),
-            matching: find.byType(ListTile),
-          ),
-        );
-        expect(updatedSatelliteTile.selected, isTrue);
-        expect(updatedAtlasTile.selected, isFalse);
-
-        await closeTopModal(tester);
         expect(tester.takeException(), isNull);
       },
     );
@@ -247,10 +217,10 @@ void main() {
       (WidgetTester tester) async {
         await pumpCompanionApp(tester);
 
-        // Verify GTA VI exposes 'Leonida Atlas' rather than GTAV's 'Atlas'.
+        // Verify GTA VI exposes 'Leonida Day' rather than GTAV's 'Atlas'.
         await tester.tap(find.byTooltip('Switch Map Layer'));
         await pumpFrames(tester, count: 8);
-        expect(find.text('Leonida Atlas'), findsOneWidget);
+        expect(find.text('Leonida Day'), findsOneWidget);
         expect(find.text('Atlas'), findsNothing);
         await closeTopModal(tester);
 
@@ -263,11 +233,11 @@ void main() {
         await pumpFrames(tester, count: 8);
 
         expect(find.text('Map Style'), findsOneWidget);
-        expect(find.text('Leonida Atlas'), findsNothing);
+        expect(find.text('Leonida Day'), findsNothing);
         expect(find.text('Atlas'), findsOneWidget);
         expect(find.text('Road'), findsOneWidget);
         expect(find.text('Satellite'), findsOneWidget);
-        await tester.tap(find.text('Road'));
+        await tester.tap(find.text('Satellite'));
         await pumpFrames(tester, count: 8);
 
         // Verify GTAV markers render under GTAV calibration and show GTAV coords.
@@ -284,7 +254,10 @@ void main() {
     testWidgets(
       '[F2] Tapping a visible GTA VI map marker opens POI detail sheet showing Coordinates',
       (WidgetTester tester) async {
-        final container = await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
         expect(container.read(currentGameIdProvider), equals('gta6'));
 
         // Ensure all categories are enabled so markers are visible on initial viewport.
@@ -306,15 +279,30 @@ void main() {
 
   group('[F3] Dynamic Game-Scoped POI Loading & Hierarchical Filtering', () {
     testWidgets(
-      '[F3] MapTab loads GTA VI POIs on launch and renders non-zero telemetry counter',
+      '[F3] MapTab handles empty bundled gta6_map_pois.json cleanly and renders telemetry for fixture POIs',
       (WidgetTester tester) async {
-        final container = await pumpCompanionApp(tester);
+        // 1. Empty bundled gta6_map_pois.json must render 0/0 telemetry without NaN/crash.
+        final emptyContainer = await pumpCompanionApp(tester);
+        expect(emptyContainer.read(currentGameIdProvider), equals('gta6'));
+        expect(find.text('0/0 Found (0%)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Opening progress & filter sheets with 0 POIs must work cleanly.
+        await tester.tap(find.text('0/0 Found (0%)'));
+        await pumpFrames(tester, count: 8);
+        expect(find.text('Progress & Checklist'), findsOneWidget);
+        expect(find.text('0 of 0 items collected'), findsOneWidget);
+        await closeTopModal(tester);
+
+        // 2. With isolated GTA VI POI fixtures, telemetry reflects collectable count.
+        final container = await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
         expect(container.read(currentGameIdProvider), equals('gta6'));
 
-        final seedPois =
-            await readSeedJson('assets/data/gta6_map_pois.json') as List<dynamic>;
-        final collectableCount = seedPois
-            .where((item) => (item as Map<String, dynamic>)['isCollectable'] == true)
+        final collectableCount = kTestGta6Pois
+            .where((item) => item['isCollectable'] == true)
             .length;
         expect(collectableCount, greaterThan(0));
 
@@ -389,14 +377,14 @@ void main() {
     testWidgets(
       '[F3] Hide Found chip omits collected markers from MapTab when enabled',
       (WidgetTester tester) async {
-        final container = await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
         expect(container.read(currentGameIdProvider), equals('gta6'));
 
-        final seedPois =
-            await readSeedJson('assets/data/gta6_map_pois.json') as List<dynamic>;
-        final firstCollectable = seedPois
-            .cast<Map<String, dynamic>>()
-            .firstWhere((p) => p['isCollectable'] == true);
+        final firstCollectable =
+            kTestGta6Pois.firstWhere((p) => p['isCollectable'] == true);
         final poiName = firstCollectable['name'] as String;
         final poiId = firstCollectable['id'] as String;
 

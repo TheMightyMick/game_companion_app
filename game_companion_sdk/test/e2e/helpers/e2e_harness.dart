@@ -13,6 +13,80 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Standard E2E logical viewport (800x1200) preventing 600px vertical sheet/detail clipping.
 const Size kE2eViewportSize = Size(800, 1200);
 
+/// Isolated GTA VI POI fixture set for behavioral E2E tests while bundled
+/// `assets/data/gta6_map_pois.json` is intentionally empty (`[]`) pending
+/// final base-map coordinate alignment.
+const List<Map<String, dynamic>> kTestGta6Pois = [
+  {
+    'id': 'vc_workshop_ocean_beach',
+    'name': 'Ocean Beach Customs',
+    'category': 'shops_customization',
+    'subCategory': 'vehicle_workshops',
+    'gameX': -3400.0,
+    'gameY': 800.0,
+    'description': 'Fixture vehicle workshop near Vice City center.',
+    'isCollectable': false,
+    'region': 'Vice City',
+  },
+  {
+    'id': 'vc_safehouse_sunset_palms',
+    'name': 'Sunset Palms Motel',
+    'category': 'safehouses_properties',
+    'subCategory': 'safehouses',
+    'gameX': -1800.0,
+    'gameY': 2200.0,
+    'description': 'Fixture safehouse in Leonida.',
+    'isCollectable': false,
+    'region': 'Vice City',
+  },
+  {
+    'id': 'vc_collectible_doubloon_01',
+    'name': 'Keys Sunken Doubloon #01',
+    'category': 'collectibles_secrets',
+    'subCategory': 'collectibles',
+    'gameX': -5000.0,
+    'gameY': -600.0,
+    'description': 'Fixture collectible in Leonida.',
+    'isCollectable': true,
+    'region': 'Leonida Keys',
+  },
+  {
+    'id': 'vc_race_midnight_causeway',
+    'name': 'Midnight Causeway Sprint',
+    'category': 'activities',
+    'subCategory': 'races',
+    'gameX': -1800.0,
+    'gameY': -600.0,
+    'description': 'Fixture street race activity.',
+    'isCollectable': true,
+    'region': 'Vice City',
+  },
+  {
+    'id': 'vc_spawn_banshee_gts',
+    'name': 'Starfish Island VIP Valet (Banshee GTS)',
+    'category': 'rare_spawns',
+    'subCategory': 'vehicle_spawns',
+    'gameX': -5000.0,
+    'gameY': 2200.0,
+    'description': 'Fixture rare vehicle spawn linked from gta6_vehicles.json.',
+    'isCollectable': false,
+    'region': 'Vice City',
+  },
+];
+
+/// Returns SharedPreferences entries injecting [pois] (defaults to [kTestGta6Pois])
+/// via the OTA pack cache key so behavioral E2E tests run cleanly against an
+/// empty bundled `assets/data/gta6_map_pois.json`.
+Map<String, Object> gta6PoiFixturePrefs([
+  List<Map<String, dynamic>> pois = kTestGta6Pois,
+]) {
+  return {
+    'ota_pack_version_gta6': 1,
+    'ota_pack_hash_gta6': 'test-fixture-pois',
+    'ota_pack_file_gta6_map_pois.json': jsonEncode(pois),
+  };
+}
+
 /// Configures the test viewport to [kE2eViewportSize] and registers teardown reset.
 void configureE2eViewport(WidgetTester tester) {
   tester.view.physicalSize = kE2eViewportSize;
@@ -261,6 +335,10 @@ Future<void> openMapFilterSheet(WidgetTester tester) async {
 
 /// Submits a search query through the GlobalSearchBar in the AppBar.
 Future<void> submitGlobalSearch(WidgetTester tester, String query) async {
+  // Let any in-flight route pop transition finish so the AppBar TextField is
+  // never obscured by an exiting route overlay during hit-testing.
+  await pumpFrames(tester, count: 6, step: const Duration(milliseconds: 50));
+
   final appBarTextField = find.descendant(
     of: find.byType(AppBar),
     matching: find.byType(TextField),

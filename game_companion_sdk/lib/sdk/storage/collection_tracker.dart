@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../ui/providers/custom_pin_provider.dart';
 import '../utils/user_data_serializer.dart';
 import '../registry/game_registry.dart';
 
@@ -11,40 +12,64 @@ import '../registry/game_registry.dart';
 final collectionTrackerProvider =
     StateNotifierProvider<CollectionTrackerNotifier, Set<String>>((ref) {
   final gameId = ref.watch(currentGameIdProvider);
-  return CollectionTrackerNotifier(gameId: gameId);
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return CollectionTrackerNotifier(gameId: gameId, prefs: prefs);
 });
 
 class CollectionTrackerNotifier extends StateNotifier<Set<String>> {
   String gameId;
+  final SharedPreferences? _prefs;
 
-  CollectionTrackerNotifier({required this.gameId}) : super({});
+  CollectionTrackerNotifier({
+    required this.gameId,
+    SharedPreferences? prefs,
+  })  : _prefs = prefs,
+        super(_loadInitialState(prefs, gameId));
 
-  /// Load collected IDs for the current game, running legacy migration if needed.
-  Future<void> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(UserDataSerializer.storageKey);
+  static Set<String> _loadInitialState(SharedPreferences? prefs, String gameId) {
+    if (prefs == null) return <String>{};
+    final effectiveRaw = _migrateLegacyKeysIfNeeded(prefs);
+    return UserDataSerializer.getCollected(effectiveRaw, gameId).toSet();
+  }
 
-    // Run legacy migration if needed.
+  /// Runs one-time migration of legacy `collected_<id>` boolean keys into
+  /// `progress.gtav[]` while preserving any existing `companion_user_data_v1`
+  /// payload. Returns the up-to-date raw JSON string.
+  static String? _migrateLegacyKeysIfNeeded(SharedPreferences prefs) {
+    String? raw = prefs.getString(UserDataSerializer.storageKey);
+
     if (!UserDataSerializer.isLegacyMigrated(raw)) {
-      final legacyKeys = prefs.getKeys().where((k) => k.startsWith('collected_'));
+      final legacyKeys = prefs
+          .getKeys()
+          .where((k) => k.startsWith('collected_') && k != 'collected_')
+          .toList();
       if (legacyKeys.isNotEmpty) {
-        String? migrated;
+        String? migrated = raw;
         for (final key in legacyKeys) {
-          final poiId = key.substring('collected_'.length);
-          migrated = UserDataSerializer.addCollected(migrated, 'gtav', poiId);
+          if (prefs.getBool(key) == true) {
+            final poiId = key.substring('collected_'.length);
+            migrated = UserDataSerializer.addCollected(migrated, 'gtav', poiId);
+          }
         }
         final data = UserDataSerializer.parseRaw(migrated);
         data['migratedLegacyGtav'] = true;
         final finalRaw = UserDataSerializer.encodeRaw(data);
-        await prefs.setString(UserDataSerializer.storageKey, finalRaw);
-        // Clean up legacy keys.
+        prefs.setString(UserDataSerializer.storageKey, finalRaw);
         for (final key in legacyKeys) {
-          await prefs.remove(key);
+          prefs.remove(key);
         }
+        raw = finalRaw;
       }
     }
 
-    final collected = UserDataSerializer.getCollected(raw, gameId);
+    return raw;
+  }
+
+  /// Load collected IDs for the current game, running legacy migration if needed.
+  Future<void> load() async {
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    final effectiveRaw = _migrateLegacyKeysIfNeeded(prefs);
+    final collected = UserDataSerializer.getCollected(effectiveRaw, gameId);
     state = collected.toSet();
   }
 
@@ -71,7 +96,7 @@ class CollectionTrackerNotifier extends StateNotifier<Set<String>> {
 
   Future<void> _saveAsync(String id, bool wasCollected) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final prefs = _prefs ?? await SharedPreferences.getInstance();
       final raw = prefs.getString(UserDataSerializer.storageKey);
       String updated;
       if (wasCollected) {

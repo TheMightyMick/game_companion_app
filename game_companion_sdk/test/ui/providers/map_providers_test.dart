@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:game_companion_sdk/sdk/models/map_poi.dart';
+import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
 import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:game_companion_sdk/ui/providers/map_providers.dart';
 
@@ -94,6 +95,7 @@ void main() {
 
       final container1 = ProviderContainer(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
@@ -110,14 +112,20 @@ void main() {
       container1.read(hideCollectedPinsProvider.notifier).state = true;
 
       expect(
-        prefs.getStringList(MapFilterNotifier.kEnabledSubcategoriesPrefKey)?.toSet(),
+        prefs
+            .getStringList(MapFilterNotifier.enabledSubcategoriesPrefKeyForGame('gtav'))
+            ?.toSet(),
         containsAll(['properties', 'safehouses', 'ammunation', 'spaceship_parts']),
       );
-      expect(prefs.getBool(MapFilterNotifier.kHideCollectedPinsPrefKey), isTrue);
+      expect(
+        prefs.getBool(MapFilterNotifier.hideCollectedPinsPrefKeyForGame('gtav')),
+        isTrue,
+      );
 
       // Create a new ProviderContainer simulating app restart (session 2)
       final container2 = ProviderContainer(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           sharedPreferencesProvider.overrideWith((ref) => prefs),
         ],
       );
@@ -237,6 +245,7 @@ void main() {
 
       final container = ProviderContainer(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           sharedPreferencesProvider.overrideWith((ref) => prefs),
           mapPoiProvider.overrideWith((ref) => Future.value(pois)),
         ],

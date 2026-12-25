@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import '../../sdk/models/guide_article.dart';
+import '../../sdk/models/game_manifest.dart';
+import '../../sdk/registry/game_registry.dart';
 import '../providers/guides_provider.dart';
 import '../providers/scroll_providers.dart';
 import '../utils/guide_style_helper.dart';
@@ -19,6 +21,7 @@ class GuidesTab extends ConsumerWidget {
     WidgetRef ref,
     String? selectedCategory,
     List<String> categories,
+    GameManifest? manifest,
   ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
@@ -36,8 +39,14 @@ class GuidesTab extends ConsumerWidget {
                     selectedCategory.toLowerCase() == 'all')
                 : (selectedCategory?.toLowerCase() == cat.toLowerCase());
 
-            final icon = getGuideCategoryIcon(isAll ? null : cat);
-            final color = getGuideCategoryColor(isAll ? null : cat);
+            final icon = getGuideCategoryIcon(
+              isAll ? null : cat,
+              manifest: manifest,
+            );
+            final color = getGuideCategoryColor(
+              isAll ? null : cat,
+              manifest: manifest,
+            );
 
             return Padding(
               padding: const EdgeInsets.only(right: 8.0),
@@ -66,7 +75,11 @@ class GuidesTab extends ConsumerWidget {
     );
   }
 
-  Widget _buildGuideCard(BuildContext context, GuideArticle guide) {
+  Widget _buildGuideCard(
+    BuildContext context,
+    GuideArticle guide,
+    GameManifest? manifest,
+  ) {
     final hasVideo = guide.videoUrl != null && guide.videoUrl!.isNotEmpty;
 
     return Card(
@@ -107,9 +120,15 @@ class GuidesTab extends ConsumerWidget {
                 children: [
                   // Category badge (colored pill with thematic icon)
                   buildGuideBadge(
-                    icon: getGuideCategoryIcon(guide.category),
+                    icon: getGuideCategoryIcon(
+                      guide.category,
+                      manifest: manifest,
+                    ),
                     label: guide.category,
-                    color: getGuideCategoryColor(guide.category),
+                    color: getGuideCategoryColor(
+                      guide.category,
+                      manifest: manifest,
+                    ),
                   ),
                   // Difficulty badge (color-coded)
                   buildGuideBadge(
@@ -177,20 +196,22 @@ class GuidesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final manifest = ref.watch(activeGameManifestProvider);
     final selectedCategory = ref.watch(selectedGuideCategoryProvider);
     final filteredGuidesAsync = ref.watch(filteredGuidesProvider);
     final allGuidesAsync = ref.watch(guidesProvider);
 
-    // Compute categories: "All" + 5 canonical categories + any extra custom categories
+    // Compute categories: "All" + manifest-defined categories + any extra custom categories
+    final baseCategories = getGuideCategoriesForManifest(manifest);
     final allGuides = allGuidesAsync.valueOrNull ?? const <GuideArticle>[];
     final extraCategories = allGuides
         .map((g) => g.category)
-        .where((c) => c.isNotEmpty && !canonicalGuideCategories.contains(c))
+        .where((c) => c.isNotEmpty && !baseCategories.contains(c))
         .toSet();
 
     final categories = [
       'All',
-      ...canonicalGuideCategories,
+      ...baseCategories,
       ...extraCategories,
     ];
 
@@ -198,7 +219,13 @@ class GuidesTab extends ConsumerWidget {
       data: (guides) {
         return Column(
           children: [
-            _buildFilterChipsBar(context, ref, selectedCategory, categories),
+            _buildFilterChipsBar(
+              context,
+              ref,
+              selectedCategory,
+              categories,
+              manifest,
+            ),
             Expanded(
               child: guides.isEmpty
                   ? ListView(
@@ -233,7 +260,7 @@ class GuidesTab extends ConsumerWidget {
                       controller: ref.watch(guidesScrollControllerProvider),
                       itemCount: guides.length,
                       itemBuilder: (context, index) {
-                        return _buildGuideCard(context, guides[index]);
+                        return _buildGuideCard(context, guides[index], manifest);
                       },
                     ),
             ),
@@ -242,7 +269,13 @@ class GuidesTab extends ConsumerWidget {
       },
       loading: () => Column(
         children: [
-          _buildFilterChipsBar(context, ref, selectedCategory, categories),
+          _buildFilterChipsBar(
+            context,
+            ref,
+            selectedCategory,
+            categories,
+            manifest,
+          ),
           const Expanded(
             child: Center(
               child: CircularProgressIndicator(),
@@ -252,7 +285,13 @@ class GuidesTab extends ConsumerWidget {
       ),
       error: (error, stack) => Column(
         children: [
-          _buildFilterChipsBar(context, ref, selectedCategory, categories),
+          _buildFilterChipsBar(
+            context,
+            ref,
+            selectedCategory,
+            categories,
+            manifest,
+          ),
           Expanded(
             child: Center(
               child: Text('Error loading guides: $error'),

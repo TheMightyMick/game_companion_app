@@ -83,7 +83,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   void _proceedToApp() {
     if (_navigated || !mounted) return;
     _navigated = true;
-    context.go('/map');
+    GoRouter.maybeOf(context)?.go('/map');
   }
 
   @override

@@ -8,11 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'helpers/e2e_harness.dart';
 
 Future<void> _openFirstGta6CollectableSheet(WidgetTester tester) async {
-  final seedPois =
-      await readSeedJson('assets/data/gta6_map_pois.json') as List<dynamic>;
-  final collectable = seedPois
-      .cast<Map<String, dynamic>>()
-      .firstWhere((p) => p['isCollectable'] == true);
+  final collectable = kTestGta6Pois.firstWhere((p) => p['isCollectable'] == true);
   final poiName = collectable['name'] as String;
 
   await submitGlobalSearch(tester, poiName);
@@ -20,10 +16,8 @@ Future<void> _openFirstGta6CollectableSheet(WidgetTester tester) async {
   await waitForPoiSheetAfterJump(tester);
 }
 
-Future<Map<String, dynamic>> _firstGta6Poi() async {
-  final seedPois =
-      await readSeedJson('assets/data/gta6_map_pois.json') as List<dynamic>;
-  return seedPois.cast<Map<String, dynamic>>().first;
+Map<String, dynamic> _firstGta6Poi() {
+  return kTestGta6Pois.first;
 }
 
 Finder _customPinMarkerFinder() {
@@ -72,7 +66,10 @@ void main() {
     testWidgets(
       '[F4] Marking a GTA VI POI collected increments telemetry and persists under companion_user_data_v1',
       (WidgetTester tester) async {
-        final container = await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
         expect(container.read(currentGameIdProvider), equals('gta6'));
 
         await _openFirstGta6CollectableSheet(tester);
@@ -93,7 +90,10 @@ void main() {
     testWidgets(
       '[F4] GTA VI and GTA V collection progress remain strictly isolated across game switches',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
 
         // Collect 1 POI in gta6.
         await _openFirstGta6CollectableSheet(tester);
@@ -150,13 +150,13 @@ void main() {
     testWidgets(
       '[F4] Uncollecting a previously collected POI decrements telemetry back to 0',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
 
-        final seedPois =
-            await readSeedJson('assets/data/gta6_map_pois.json') as List<dynamic>;
-        final collectable = seedPois
-            .cast<Map<String, dynamic>>()
-            .firstWhere((p) => p['isCollectable'] == true);
+        final collectable =
+            kTestGta6Pois.firstWhere((p) => p['isCollectable'] == true);
         final poiName = collectable['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
@@ -361,8 +361,8 @@ void main() {
     testWidgets(
       '[F6] POI detail bottom sheet renders poi_personal_note_section with field and save button',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
-        final poi = await _firstGta6Poi();
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
+        final poi = _firstGta6Poi();
 
         await submitGlobalSearch(tester, poi['name'] as String);
         await tester.tap(findSearchResult(poi['name'] as String).first);
@@ -377,8 +377,8 @@ void main() {
     testWidgets(
       '[F6] Saving a personal note persists to SharedPreferences and shows poi_note_indicator on marker',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
-        final poi = await _firstGta6Poi();
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
+        final poi = _firstGta6Poi();
         final poiId = poi['id'] as String;
         final poiName = poi['name'] as String;
 
@@ -414,8 +414,8 @@ void main() {
     testWidgets(
       '[F6] Editing an existing personal note updates stored text and pre-fills on reopen',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
-        final poi = await _firstGta6Poi();
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
+        final poi = _firstGta6Poi();
         final poiName = poi['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
@@ -461,8 +461,8 @@ void main() {
     testWidgets(
       '[F6] Deleting a personal note via poi_note_delete_button removes indicator and persisted note',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
-        final poi = await _firstGta6Poi();
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
+        final poi = _firstGta6Poi();
         final poiId = poi['id'] as String;
         final poiName = poi['name'] as String;
 
@@ -505,8 +505,8 @@ void main() {
     testWidgets(
       '[F6] SearchScreen shows personal note indicator badge for POIs with an attached note',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
-        final poi = await _firstGta6Poi();
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
+        final poi = _firstGta6Poi();
         final poiId = poi['id'] as String;
         final poiName = poi['name'] as String;
 

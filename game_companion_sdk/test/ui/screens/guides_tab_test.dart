@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:game_companion_sdk/sdk/models/guide_article.dart';
+import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
 import 'package:game_companion_sdk/ui/providers/guides_provider.dart';
 import 'package:game_companion_sdk/ui/providers/scroll_providers.dart';
 import 'package:game_companion_sdk/ui/screens/guides_tab.dart';
@@ -93,6 +94,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           guidesProvider.overrideWith((ref) => Future.value(mockGuides)),
         ],
         child: const MaterialApp(
@@ -105,15 +107,39 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Verify filter chips exist
+    final chipScrollable = find.descendant(
+      of: find.byType(ListView).first,
+      matching: find.byType(Scrollable),
+    );
+
+    // Verify filter chips exist (scrolling horizontal ListView for chips past 800px edge)
     expect(find.widgetWithText(FilterChip, 'All'), findsOneWidget);
     expect(find.widgetWithText(FilterChip, 'Money & Stock Market'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Stunt Jumps'), findsOneWidget);
     expect(find.widgetWithText(FilterChip, '100% Completion'), findsOneWidget);
+    expect(find.widgetWithText(FilterChip, 'Stunt Jumps'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterChip, 'Aerial & Flight Challenges'),
+      200,
+      scrollable: chipScrollable,
+    );
     expect(find.widgetWithText(FilterChip, 'Aerial & Flight Challenges'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterChip, 'Secrets, Weapons & Rare Vehicles'),
+      200,
+      scrollable: chipScrollable,
+    );
     expect(find.widgetWithText(FilterChip, 'Secrets, Weapons & Rare Vehicles'), findsOneWidget);
 
-    // Tap on 'Stunt Jumps' filter chip
+    // Scroll back to 'Stunt Jumps', ensure it is fully on-screen, and tap it
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterChip, 'Stunt Jumps'),
+      -200,
+      scrollable: chipScrollable,
+    );
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'Stunt Jumps'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Stunt Jumps'));
     await tester.pumpAndSettle();
 
@@ -122,7 +148,14 @@ void main() {
     expect(find.text('Lester Assassinations & Stock Market Investment Strategy'), findsNothing);
     expect(find.text('Guaranteed Free Supercar Spawns'), findsNothing);
 
-    // Tap on 'All' filter chip to reset
+    // Scroll back to 'All' filter chip, ensure it is fully on-screen, and tap to reset
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilterChip, 'All'),
+      -200,
+      scrollable: chipScrollable,
+    );
+    await tester.ensureVisible(find.widgetWithText(FilterChip, 'All'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'All'));
     await tester.pumpAndSettle();
 
@@ -136,6 +169,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           guidesProvider.overrideWith((ref) => Future.value(mockGuides)),
         ],
         child: const MaterialApp(
@@ -150,7 +184,10 @@ void main() {
 
     // Tap on first card to expand the ExpansionTile
     await tester.tap(find.text('Lester Assassinations & Stock Market Investment Strategy'));
-    await tester.pumpAndSettle();
+    // Use bounded pumps because CachedNetworkImage renders a spinning placeholder in FakeAsync.
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     // Markdown content should now be rendered
     expect(find.byType(MarkdownBody), findsOneWidget);
@@ -160,7 +197,7 @@ void main() {
     // YouTube thumbnail card should be rendered
     expect(find.byType(YoutubeThumbnailCard), findsOneWidget);
     expect(find.byIcon(Icons.play_arrow), findsOneWidget);
-    expect(find.text('Watch on YouTube'), findsOneWidget);
+    expect(find.text('Watch on YouTube'), findsWidgets);
   });
 
   testWidgets('YoutubeThumbnailCard renders 16:9 aspect ratio, dark offline fallback, and handles tap safely', (WidgetTester tester) async {
@@ -191,11 +228,16 @@ void main() {
     // Red play button overlay
     expect(find.byIcon(Icons.play_arrow), findsOneWidget);
 
-    // "Watch on YouTube" action button
-    expect(find.text('Watch on YouTube'), findsOneWidget);
+    // "Watch on YouTube" appears both in the offline fallback subtitle and on the CTA button
+    expect(find.text('Watch on YouTube'), findsNWidgets(2));
+    final watchButton = find.ancestor(
+      of: find.byIcon(Icons.open_in_new),
+      matching: find.byWidgetPredicate((w) => w is ElevatedButton),
+    );
+    expect(watchButton, findsOneWidget);
 
-    // Tap "Watch on YouTube" safely
-    await tester.tap(find.text('Watch on YouTube'));
+    // Tap "Watch on YouTube" button safely
+    await tester.tap(watchButton);
     await tester.pumpAndSettle();
   });
 

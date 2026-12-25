@@ -208,7 +208,10 @@ void main() {
     testWidgets(
       '[F7] Tapping View on Map in WikiDetailScreen jumps to MapTab and targets linked POI',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(),
+        );
         await navigateToTab(tester, 'Wiki');
 
         final seedSources = [
@@ -306,17 +309,21 @@ void main() {
           (g) => g['category'] != selectedCategory,
         );
 
+        final chipScrollable = find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first;
         final chipFinder = find.widgetWithText(FilterChip, selectedCategory);
-        await scrollAndTap(
-          tester,
-          chipFinder,
-          scrollable: find
-              .descendant(
-                of: find.byType(ListView),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-        );
+        if (chipFinder.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            chipFinder,
+            120,
+            scrollable: chipScrollable,
+          );
+        }
+        await tester.tap(chipFinder.first);
         await pumpFrames(tester, count: 8);
 
         expect(
@@ -324,7 +331,15 @@ void main() {
           findsNothing,
         );
 
-        await tester.tap(find.widgetWithText(FilterChip, 'All'));
+        final allChip = find.widgetWithText(FilterChip, 'All');
+        if (allChip.evaluate().isEmpty) {
+          await tester.scrollUntilVisible(
+            allChip,
+            -120,
+            scrollable: chipScrollable,
+          );
+        }
+        await tester.tap(allChip.first);
         await pumpFrames(tester, count: 8);
         expect(
           find.text(otherCategoryGuide['title'] as String),
@@ -404,12 +419,9 @@ void main() {
     testWidgets(
       '[F9] Submitting a query in GlobalSearchBar navigates to SearchScreen with query header',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
 
-        final seedPois = (await readSeedJson('assets/data/gta6_map_pois.json')
-                as List<dynamic>)
-            .cast<Map<String, dynamic>>();
-        final query = (seedPois.first['name'] as String).split(' ').first;
+        final query = (kTestGta6Pois.first['name'] as String).split(' ').first;
 
         await submitGlobalSearch(tester, query);
 
@@ -420,11 +432,8 @@ void main() {
     testWidgets(
       '[F9] SearchScreen surfaces matching Map Locations, Wiki Entries, and Guides & Tutorials',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
 
-        final seedPois = (await readSeedJson('assets/data/gta6_map_pois.json')
-                as List<dynamic>)
-            .cast<Map<String, dynamic>>();
         final seedVehicles =
             (await readSeedJson('assets/data/gta6_vehicles.json') as List<dynamic>)
                 .cast<Map<String, dynamic>>();
@@ -433,16 +442,16 @@ void main() {
                 .cast<Map<String, dynamic>>();
 
         // Search POI name.
-        await submitGlobalSearch(tester, seedPois.first['name'] as String);
+        await submitGlobalSearch(tester, kTestGta6Pois.first['name'] as String);
         expect(find.text('Map Locations'), findsOneWidget);
         await tester.tap(find.byType(BackButton));
-        await pumpFrames(tester, count: 8);
+        await pumpFrames(tester, count: 10);
 
         // Search Wiki item title.
         await submitGlobalSearch(tester, seedVehicles.first['title'] as String);
         expect(find.text('Wiki Entries'), findsOneWidget);
         await tester.tap(find.byType(BackButton));
-        await pumpFrames(tester, count: 8);
+        await pumpFrames(tester, count: 10);
 
         // Search Guide title.
         await submitGlobalSearch(tester, seedGuides.first['title'] as String);
@@ -453,12 +462,9 @@ void main() {
     testWidgets(
       '[F9] Tapping a Map Locations result navigates back to MapTab and targets the POI',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        await pumpCompanionApp(tester, initialPrefs: gta6PoiFixturePrefs());
 
-        final seedPois = (await readSeedJson('assets/data/gta6_map_pois.json')
-                as List<dynamic>)
-            .cast<Map<String, dynamic>>();
-        final poiName = seedPois.first['name'] as String;
+        final poiName = kTestGta6Pois.first['name'] as String;
 
         await submitGlobalSearch(tester, poiName);
         await tester.tap(findSearchResult(poiName).first);

@@ -12,6 +12,7 @@ import 'package:game_companion_sdk/ui/providers/custom_pin_provider.dart';
 import 'package:game_companion_sdk/sdk/map/poi_provider.dart';
 import 'package:game_companion_sdk/sdk/map/target_map_position_provider.dart';
 import 'package:game_companion_sdk/sdk/map/coords_helper.dart';
+import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
 
 void main() {
   testWidgets('MapTab builds and shows filters, layer switcher, and telemetry pill', (WidgetTester tester) async {
@@ -34,6 +35,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
           sharedPreferencesProvider.overrideWith((ref) => prefs),
           poiProvider.overrideWith((ref) => Future.value(testPois)),
           mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -45,6 +47,7 @@ void main() {
     );
 
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.byType(MapTab), findsOneWidget);
     expect(find.byType(FlutterMap, skipOffstage: false), findsOneWidget);
@@ -61,6 +64,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value([])),
         mapPoiProvider.overrideWith((ref) => Future.value([])),
@@ -89,6 +93,7 @@ void main() {
     );
 
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     // After animation/build finishes, the target position should have been reset to null
     final targetPos = container.read(targetMapPositionProvider);
@@ -101,6 +106,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         mapPoiProvider.overrideWith((ref) => Future.value([])),
       ],
@@ -138,7 +144,7 @@ void main() {
         id: '1',
         name: 'Part 1',
         category: 'collectibles',
-        subCategory: 'parts',
+        subCategory: 'spaceship_parts',
         gameX: 0,
         gameY: 0,
         description: 'desc',
@@ -148,7 +154,7 @@ void main() {
         id: '2',
         name: 'Part 2',
         category: 'collectibles',
-        subCategory: 'parts',
+        subCategory: 'spaceship_parts',
         gameX: 100,
         gameY: 100,
         description: 'desc',
@@ -158,6 +164,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
       ],
@@ -182,7 +189,7 @@ void main() {
 
     // Toggle 'Hide Found'
     await tester.tap(find.text('Hide Found'));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     // Now the collected marker is omitted
     expect(find.byIcon(Icons.check), findsNothing);
@@ -217,6 +224,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
       ],
@@ -241,9 +249,25 @@ void main() {
     expect(find.text('Select All'), findsOneWidget);
     expect(find.text('Clear All'), findsOneWidget);
     expect(find.text('Collectibles'), findsWidgets);
-    expect(find.text('Stunts & Aerial'), findsWidgets);
-    expect(find.text('Services'), findsWidgets);
-    expect(find.text('Secrets & World'), findsWidgets);
+
+    final sheetScrollable = find
+        .descendant(
+          of: find.byType(DraggableScrollableSheet),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    for (final groupLabel in const [
+      'Stunts & Aerial',
+      'Services',
+      'Secrets & World',
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(groupLabel),
+        200,
+        scrollable: sheetScrollable,
+      );
+      expect(find.text(groupLabel), findsWidgets);
+    }
 
     // Tap Done to close
     await tester.tap(find.text('Done'));
@@ -270,6 +294,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         mapPoiProvider.overrideWith((ref) => Future.value([stuntJump])),
         wikiItemsProvider.overrideWith((ref) => Future.value([])),
@@ -335,6 +360,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -415,6 +441,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -463,6 +490,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -525,6 +553,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -602,6 +631,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -684,6 +714,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -757,6 +788,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -843,6 +875,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -911,6 +944,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -980,6 +1014,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -1084,6 +1119,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -1198,6 +1234,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),
@@ -1233,7 +1270,7 @@ void main() {
 
     // Tap 'Reset Defaults'
     await tester.tap(find.byKey(const Key('reset_default_filters_button')));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     // Services markers are restored and the empty-filter helper card is hidden
     expect(find.byKey(const Key('empty_filter_helper_card')), findsNothing);
@@ -1270,6 +1307,7 @@ void main() {
 
     final container = ProviderContainer(
       overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gtav'),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value(testPois)),
         mapPoiProvider.overrideWith((ref) => Future.value(testPois)),

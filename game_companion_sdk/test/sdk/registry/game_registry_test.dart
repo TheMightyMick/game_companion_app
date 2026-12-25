@@ -44,8 +44,9 @@ void main() {
         equals(['vehicles', 'weapons', 'clothing', 'styles', 'activities']),
       );
       expect(gta6.mapConfig, isNotNull);
-      expect(gta6.mapConfig!.layers.length, 3);
-      expect(gta6.mapConfig!.defaultLayerId, 'atlas');
+      expect(gta6.mapConfig!.layers.length, 1);
+      expect(gta6.mapConfig!.defaultLayerId, 'day');
+      expect(gta6.mapConfig!.layers.first.displayName, 'Leonida Day');
       expect(gta6.mapConfig!.fallbackAsset, 'assets/maps/fallback_tile.png');
       expect(gta6.poiCategories.length, 5);
       expect(gta6.allPoiSubcategories.length, 15);

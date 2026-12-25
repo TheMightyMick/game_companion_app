@@ -209,7 +209,7 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // Default is gta6: no bundled gta6_map_pois.json in M2 -> graceful []
+      // Default is gta6: bundled gta6_map_pois.json is currently empty ([])
       final gta6Pois = await container.read(poiProvider.future);
       expect(gta6Pois, isEmpty);
       expect(await container.read(mapPoiProvider.future), isEmpty);
@@ -225,17 +225,20 @@ void main() {
       expect(await container.read(poiProvider.future), isEmpty);
     });
 
-    test('wikiItemsProvider loads gtav data and gracefully handles missing gta6 / comingSoon files', () async {
+    test('wikiItemsProvider loads gta6 and gtav data and gracefully handles comingSoon games', () async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // gta6 in M2 has no json files yet -> skips missing files gracefully
-      expect(await container.read(wikiItemsProvider.future), isEmpty);
+      // gta6 loads bundled gta6 wiki catalogs
+      final gta6Wiki = await container.read(wikiItemsProvider.future);
+      expect(gta6Wiki, isNotEmpty);
+      expect(gta6Wiki.any((i) => i.title == 'Truffade Adder'), isFalse);
 
       // gtav loads vehicles + weapons
       container.read(currentGameIdProvider.notifier).state = 'gtav';
       final gtavWiki = await container.read(wikiItemsProvider.future);
       expect(gtavWiki.length, greaterThan(20));
+      expect(gtavWiki.any((i) => i.title == 'Truffade Adder'), isTrue);
 
       // comingSoon
       container.read(currentGameIdProvider.notifier).state = 'witcher3';
@@ -246,8 +249,13 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // gta6 must NOT fall back to GTAVFixtures.guides
-      expect(await container.read(guidesProvider.future), isEmpty);
+      // gta6 loads its own bundled guides and must NOT fall back to GTAVFixtures.guides
+      final gta6Guides = await container.read(guidesProvider.future);
+      expect(gta6Guides, isNotEmpty);
+      expect(
+        gta6Guides.any((g) => g.title.contains('Lester Assassinations')),
+        isFalse,
+      );
 
       container.read(selectedGuideCategoryProvider.notifier).state = 'Money & Economy';
       expect(container.read(selectedGuideCategoryProvider), 'Money & Economy');
@@ -269,9 +277,9 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // gta6 defaults to 'atlas'
-      expect(container.read(activeMapLayerIdProvider), 'atlas');
-      expect(container.read(activeMapLayerConfigProvider)?.displayName, 'Leonida Atlas');
+      // gta6 defaults to live 'day' layer ('Leonida Day')
+      expect(container.read(activeMapLayerIdProvider), 'day');
+      expect(container.read(activeMapLayerConfigProvider)?.displayName, 'Leonida Day');
 
       container.read(selectedPoiProvider.notifier).state = const MapPointOfInterest(
         id: 'p1',

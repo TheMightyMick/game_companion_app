@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../sdk/models/wiki_item.dart';
 import '../../sdk/models/map_poi.dart';
+import '../../sdk/registry/game_registry.dart';
 import '../../sdk/widgets/app_cached_image.dart';
 import '../providers/map_providers.dart';
 import '../../sdk/map/coords_helper.dart';
@@ -12,6 +13,27 @@ import '../utils/wiki_icon_helper.dart';
 class WikiDetailScreen extends ConsumerWidget {
   final WikiItem item;
   const WikiDetailScreen({super.key, required this.item});
+
+  String _formatPrice(int price, String? currency) {
+    final negative = price < 0;
+    final digits = price.abs().toString();
+    final buf = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
+        buf.write(',');
+      }
+      buf.write(digits[i]);
+    }
+    final formatted = '${negative ? '-' : ''}$buf';
+    final normalizedCurrency = currency?.trim().toUpperCase();
+    if (normalizedCurrency == null ||
+        normalizedCurrency.isEmpty ||
+        normalizedCurrency == 'USD' ||
+        normalizedCurrency == r'$') {
+      return '\$$formatted';
+    }
+    return '$formatted $normalizedCurrency';
+  }
 
   Color _getStatColor(String statName, Color defaultColor) {
     final s = statName.toLowerCase();
@@ -24,10 +46,14 @@ class WikiDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final meta = getWikiItemMetadata(item);
+    final manifest = ref.watch(activeGameManifestProvider);
+    final calibration = manifest?.mapConfig?.calibration ?? kGtavMapCalibration;
+    final meta = getWikiItemMetadata(item, manifest: manifest);
     // Attempt to find a matching POI
     final mapPoisAsync = ref.watch(mapPoiProvider);
     final allPois = mapPoisAsync.valueOrNull ?? [];
+    final linkedPoiIds =
+        item.effectivePoiIds.map((id) => id.toLowerCase()).toSet();
 
     final matchingPoi = allPois.cast<MapPointOfInterest?>().firstWhere(
       (poi) {
@@ -36,9 +62,8 @@ class WikiDetailScreen extends ConsumerWidget {
         final poiName = poi.name.trim().toLowerCase();
         final itemTitle = item.title.trim().toLowerCase();
         final itemId = item.id.trim().toLowerCase();
-        final relatedId = item.relatedPoiId?.trim().toLowerCase();
 
-        if (relatedId != null && relatedId.isNotEmpty && poiId == relatedId) {
+        if (linkedPoiIds.contains(poiId)) {
           return true;
         }
         if (poiName == itemTitle || poiId == itemId) {
@@ -165,8 +190,50 @@ class WikiDetailScreen extends ConsumerWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      const Spacer(),
+                      if (item.price != null)
+                        Container(
+                          key: const Key('wiki_item_price_badge'),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00E676).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFF00E676).withValues(alpha: 0.5),
+                            ),
+                          ),
+                          child: Text(
+                            _formatPrice(item.price!, item.currency),
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                  color: const Color(0xFF00E676),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                        ),
                     ],
                   ),
+                  if (item.region != null && item.region!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.public,
+                          size: 14,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          item.region!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Text(
                     item.description,
@@ -298,14 +365,18 @@ class WikiDetailScreen extends ConsumerWidget {
                           icon: const Icon(Icons.map),
                           label: const Text('View Spawn on Map'),
                           onPressed: () {
-                            final coords = inGameToMapCoords(
+                            final coords = inGameToMapCoordsForGame(
                               matchingPoi.gameX,
                               matchingPoi.gameY,
+                              calibration,
                             );
+                            final targetZoom = 4.5
+                                .clamp(calibration.minZoom, calibration.maxZoom)
+                                .toDouble();
                             ref.read(targetMapPositionProvider.notifier).state =
                                 TargetMapPosition(
                               position: coords,
-                              zoom: 4.5,
+                              zoom: targetZoom,
                               poiId: matchingPoi.id,
                               shakeAndOpenCard: true,
                             );
@@ -335,8 +406,15 @@ class WikiDetailScreen extends ConsumerWidget {
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   children: item.stats.entries.map((e) {
-                    final double statValue = (e.value is num) ? (e.value as num).toDouble() : 0.0;
-                    final String formattedValue = '${(statValue * 100).toStringAsFixed(0)}%';
+                    final rawValue = e.value;
+                    final bool isNormalizedRatio = rawValue is num &&
+                        rawValue.toDouble() >= 0.0 &&
+                        rawValue.toDouble() <= 1.0;
+                    final double statValue =
+                        isNormalizedRatio ? rawValue.toDouble() : 0.0;
+                    final String formattedValue = isNormalizedRatio
+                        ? '${(statValue * 100).toStringAsFixed(0)}%'
+                        : '$rawValue';
                     final statColor = _getStatColor(e.key, meta.accentColor);
 
                     return Padding(
@@ -348,23 +426,29 @@ class WikiDetailScreen extends ConsumerWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(e.key, style: Theme.of(context).textTheme.titleSmall),
-                              Text(
-                                formattedValue,
-                                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: statColor,
+                              const SizedBox(width: 12),
+                              Flexible(
+                                child: Text(
+                                  formattedValue,
+                                  textAlign: TextAlign.end,
+                                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: statColor,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          LinearProgressIndicator(
-                            value: statValue,
-                            minHeight: 10,
-                            borderRadius: BorderRadius.circular(5),
-                            color: statColor,
-                            backgroundColor: statColor.withValues(alpha: 0.15),
-                          ),
+                          if (isNormalizedRatio) ...[
+                            const SizedBox(height: 8),
+                            LinearProgressIndicator(
+                              value: statValue,
+                              minHeight: 10,
+                              borderRadius: BorderRadius.circular(5),
+                              color: statColor,
+                              backgroundColor: statColor.withValues(alpha: 0.15),
+                            ),
+                          ],
                         ],
                       ),
                     );
