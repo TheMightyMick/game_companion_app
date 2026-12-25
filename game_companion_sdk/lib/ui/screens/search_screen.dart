@@ -277,7 +277,7 @@ class SearchScreen extends ConsumerWidget {
                             );
                             ref.read(targetMapPositionProvider.notifier).state = TargetMapPosition(
                               position: coords,
-                              zoom: 4.5,
+                              zoom: calibration.clampZoom(4.5),
                               poiId: poi.id,
                               shakeAndOpenCard: true,
                             );

@@ -40,6 +40,9 @@ void main() {
       );
       expect(calibration.gameUnitsPerMapUnitX, 500.0);
       expect(calibration.gameUnitsPerMapUnitY, 250.0);
+      expect(calibration.clampZoom(-2.0), 1.0);
+      expect(calibration.clampZoom(3.5), 3.5);
+      expect(calibration.clampZoom(12.0), 6.0);
 
       const mapConfig = GameMapConfig(
         calibration: calibration,

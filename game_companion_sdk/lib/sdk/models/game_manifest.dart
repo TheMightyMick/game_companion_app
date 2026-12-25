@@ -34,6 +34,8 @@ class MapCalibration {
 
   double get gameUnitsPerMapUnitX => worldWidth / effectiveMapWidth;
   double get gameUnitsPerMapUnitY => worldHeight / effectiveMapHeight;
+
+  double clampZoom(double zoom) => zoom.clamp(minZoom, maxZoom).toDouble();
 }
 
 class MapLayerConfig {

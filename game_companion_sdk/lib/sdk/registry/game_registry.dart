@@ -42,10 +42,12 @@ class GameRegistry {
           worldHeight: 32768.0,
           initialZoom: 1.5,
           minZoom: 0.0,
-          maxZoom: 4.0,
+          // Allow smooth overzooming down to street/building-footprint level.
+          maxZoom: 7.0,
           // Skip sparse z=1 (missing day/1/4/4.jpg); z=2 is 100% complete (99/99 tiles)
           // and scales down cleanly for z < 2 with no blank ocean holes.
           minNativeZoom: 2,
+          // Bump to 5 or 6 once higher-zoom tiles are published to GitHub Pages.
           maxNativeZoom: 4,
           panMarginFactor: 0.0,
         ),

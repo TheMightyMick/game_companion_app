@@ -12,6 +12,11 @@ class GameMap extends StatefulWidget {
   final LatLngBounds? imageBounds;
   final LatLngBounds? tileBounds;
   final bool instantaneousTileDisplay;
+
+  /// When true, omits [TileLayer.errorImage] so missing/404 sparse edge tiles
+  /// stay unready and flutter_map retains loaded lower-zoom ancestor tiles
+  /// underneath instead of punching blank holes.
+  final bool retainAncestorsOnTileError;
   final MapController? mapController;
   final LatLng initialCenter;
   final double initialZoom;
@@ -19,6 +24,7 @@ class GameMap extends StatefulWidget {
   final double maxZoom;
   final TileProvider? tileProvider;
   final TapCallback? onTap;
+  final PositionCallback? onPositionChanged;
 
   /// Lowest zoom level the tile server provides completely; below this,
   /// tiles from this level are downscaled instead of requesting sparse levels.
@@ -41,6 +47,7 @@ class GameMap extends StatefulWidget {
     this.imageBounds,
     this.tileBounds,
     this.instantaneousTileDisplay = false,
+    this.retainAncestorsOnTileError = false,
     this.mapController,
     this.initialCenter = const LatLng(0, 0),
     this.initialZoom = 2.8,
@@ -51,6 +58,7 @@ class GameMap extends StatefulWidget {
     this.backgroundColor = const Color(0xFF1E5AA0),
     this.tileProvider,
     this.onTap,
+    this.onPositionChanged,
   });
 
   @override
@@ -75,6 +83,7 @@ class _GameMapState extends State<GameMap> {
         maxZoom: widget.maxZoom,
         backgroundColor: widget.backgroundColor,
         onTap: widget.onTap,
+        onPositionChanged: widget.onPositionChanged,
         interactionOptions: const InteractionOptions(
           flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
           enableMultiFingerGestureRace: true,
@@ -109,7 +118,9 @@ class _GameMapState extends State<GameMap> {
               : const TileDisplay.fadeIn(
                   duration: Duration(milliseconds: 100),
                 ),
-          errorImage: AssetImage(widget.fallbackAsset),
+          errorImage: widget.retainAncestorsOnTileError
+              ? null
+              : AssetImage(widget.fallbackAsset),
           errorTileCallback: (tile, error, stackTrace) {},
         ),
         MarkerLayer(markers: widget.markers),

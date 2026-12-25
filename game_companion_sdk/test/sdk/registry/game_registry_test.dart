@@ -44,6 +44,12 @@ void main() {
         equals(['vehicles', 'weapons', 'clothing', 'styles', 'activities']),
       );
       expect(gta6.mapConfig, isNotNull);
+      expect(gta6.mapConfig!.calibration.initialZoom, 1.5);
+      expect(gta6.mapConfig!.calibration.minZoom, 0.0);
+      expect(gta6.mapConfig!.calibration.maxZoom, 7.0);
+      expect(gta6.mapConfig!.calibration.minNativeZoom, 2);
+      expect(gta6.mapConfig!.calibration.maxNativeZoom, 4);
+      expect(gta6.mapConfig!.calibration.panMarginFactor, 0.0);
       expect(gta6.mapConfig!.layers.length, 1);
       expect(gta6.mapConfig!.defaultLayerId, 'day');
       expect(gta6.mapConfig!.layers.first.displayName, 'Leonida Day');
@@ -62,6 +68,18 @@ void main() {
       expect(game.status, GameStatus.active);
       expect(game.regionName, 'Los Santos & Blaine County');
       expect(game.mapConfig, isNotNull);
+      // Regression guard: GTA V zoom, bounds, and calibration must remain untouched.
+      expect(game.mapConfig!.calibration.mapSize, 43.0 / 128.0);
+      expect(game.mapConfig!.calibration.leftX, -5900.0);
+      expect(game.mapConfig!.calibration.topY, 8300.0);
+      expect(game.mapConfig!.calibration.worldWidth, 12250.0);
+      expect(game.mapConfig!.calibration.worldHeight, 12250.0);
+      expect(game.mapConfig!.calibration.initialZoom, 2.8);
+      expect(game.mapConfig!.calibration.minZoom, 1.5);
+      expect(game.mapConfig!.calibration.maxZoom, 7.0);
+      expect(game.mapConfig!.calibration.minNativeZoom, 0);
+      expect(game.mapConfig!.calibration.maxNativeZoom, 7);
+      expect(game.mapConfig!.calibration.panMarginFactor, 0.4);
       expect(game.mapConfig!.layers.length, 3);
       expect(game.mapConfig!.defaultLayerId, 'road');
       expect(game.poiCategories.length, 4);

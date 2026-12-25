@@ -370,9 +370,7 @@ class WikiDetailScreen extends ConsumerWidget {
                               matchingPoi.gameY,
                               calibration,
                             );
-                            final targetZoom = 4.5
-                                .clamp(calibration.minZoom, calibration.maxZoom)
-                                .toDouble();
+                            final targetZoom = calibration.clampZoom(4.5);
                             ref.read(targetMapPositionProvider.notifier).state =
                                 TargetMapPosition(
                               position: coords,

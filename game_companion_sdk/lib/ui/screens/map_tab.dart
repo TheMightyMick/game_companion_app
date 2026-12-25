@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -29,7 +30,10 @@ class MapTab extends ConsumerStatefulWidget {
 }
 
 class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateMixin {
+  static const double _kGta6CompactMarkerZoomThreshold = 5.5;
+
   final Map<String, MapController> _mapControllers = {};
+  final Map<String, double> _currentZoomByGame = {};
   MapController get _mapController => _mapControllers.putIfAbsent(
         ref.read(currentGameIdProvider),
         MapController.new,
@@ -103,8 +107,53 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     messenger?.clearSnackBars();
   }
 
+  void _syncZoomState(
+    String gameId,
+    double zoom,
+    MapCalibration calibration,
+  ) {
+    final prevZoom = _currentZoomByGame[gameId] ?? calibration.initialZoom;
+    _currentZoomByGame[gameId] = zoom;
+
+    final prevHigh = prevZoom >= _kGta6CompactMarkerZoomThreshold;
+    final nextHigh = zoom >= _kGta6CompactMarkerZoomThreshold;
+    final prevAtMin = prevZoom <= calibration.minZoom + 1e-6;
+    final nextAtMin = zoom <= calibration.minZoom + 1e-6;
+    final prevAtMax = prevZoom >= calibration.maxZoom - 1e-6;
+    final nextAtMax = zoom >= calibration.maxZoom - 1e-6;
+
+    if (!mounted) return;
+    if (prevHigh != nextHigh || prevAtMin != nextAtMin || prevAtMax != nextAtMax) {
+      if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+        setState(() {});
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+  }
+
+  void _zoomBy(double delta, MapCalibration calibration, String gameId) {
+    _cancelShake();
+    try {
+      final camera = _mapController.camera;
+      final targetZoom = calibration.clampZoom(camera.zoom + delta);
+      if ((targetZoom - camera.zoom).abs() < 1e-6) return;
+      _mapController.move(camera.center, targetZoom);
+      _syncZoomState(gameId, targetZoom, calibration);
+    } catch (_) {
+      // MapController not yet attached
+    }
+  }
+
   void _handleTargetMapPosition(TargetMapPosition target) {
-    _mapController.move(target.position, target.zoom);
+    final gameId = ref.read(currentGameIdProvider);
+    final manifest = ref.read(activeGameManifestProvider);
+    final calibration = manifest?.mapConfig?.calibration ?? kGtavMapCalibration;
+    final clampedZoom = calibration.clampZoom(target.zoom);
+    _mapController.move(target.position, clampedZoom);
+    _syncZoomState(gameId, clampedZoom, calibration);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ref.read(targetMapPositionProvider) != null) {
@@ -282,6 +331,12 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
             ? configuredRegionBounds.center
             : mapCenterForCalibration(calibration));
 
+    final currentZoom = _currentZoomByGame[currentGameId] ?? calibration.initialZoom;
+    final isCompactHighZoom =
+        currentGameId == 'gta6' && currentZoom >= _kGta6CompactMarkerZoomThreshold;
+    final atMinZoom = currentZoom <= calibration.minZoom + 1e-6;
+    final atMaxZoom = currentZoom >= calibration.maxZoom - 1e-6;
+
     return Scaffold(
       body: poiAsyncValue.when(
         data: (pois) {
@@ -320,8 +375,12 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
 
             final markerColor = style.color;
             final markerIcon = style.icon;
-            final markerSize = isSelectedOrHighlighted ? 50.0 : 40.0;
-            final iconSize = isSelectedOrHighlighted ? 26.0 : 22.0;
+            final markerSize = isCompactHighZoom
+                ? (isSelectedOrHighlighted ? 42.0 : 32.0)
+                : (isSelectedOrHighlighted ? 50.0 : 40.0);
+            final iconSize = isCompactHighZoom
+                ? (isSelectedOrHighlighted ? 22.0 : 18.0)
+                : (isSelectedOrHighlighted ? 26.0 : 22.0);
 
             return Marker(
               point: inGameToMapCoordsForGame(poi.gameX, poi.gameY, calibration),
@@ -421,6 +480,8 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
           }).toList();
 
           // Custom pin markers
+          final customPinSize = isCompactHighZoom ? 36.0 : 48.0;
+          final customPinIconSize = isCompactHighZoom ? 18.0 : 22.0;
           final customPinMarkers = showCustomPins
               ? customPins.map((pin) {
                   final mapPos = inGameToMapCoordsForGame(
@@ -430,15 +491,18 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                   );
                   return Marker(
                     point: mapPos,
-                    width: 48,
-                    height: 48,
+                    width: customPinSize,
+                    height: customPinSize,
                     child: GestureDetector(
                       key: ValueKey<String>('custom_pin_marker_${pin.id}'),
                       onTap: () {
                         _cancelShake();
                         _showCustomPinDetails(context, ref, pin);
                       },
-                      child: _buildCustomPinMarker(pin),
+                      child: _buildCustomPinMarker(
+                        pin,
+                        iconSize: customPinIconSize,
+                      ),
                     ),
                   );
                 }).toList()
@@ -458,12 +522,16 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                 imageBounds: imageBounds,
                 tileBounds: currentGameId == 'gta6' ? configuredRegionBounds : null,
                 instantaneousTileDisplay: currentGameId == 'gta6',
+                retainAncestorsOnTileError: currentGameId == 'gta6',
                 initialCenter: mapCenter,
                 initialZoom: calibration.initialZoom,
                 minZoom: calibration.minZoom,
                 maxZoom: calibration.maxZoom,
                 minNativeZoom: calibration.minNativeZoom,
                 maxNativeZoom: calibration.maxNativeZoom,
+                onPositionChanged: (camera, _) {
+                  _syncZoomState(currentGameId, camera.zoom, calibration);
+                },
                 onTap: (_, latLng) {
                   if (kDebugMode) {
                     final coords = mapToInGameCoordsForGame(latLng, calibration);
@@ -568,20 +636,53 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                 ),
               ),
 
-              // Bottom-Left Floating Layer Switcher
+              // Bottom-Left Floating Controls: Zoom In/Out & Layer Switcher
               Positioned(
                 bottom: 16,
                 left: 16,
-                child: FloatingActionButton.small(
-                  heroTag: 'map_layer_switcher',
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  foregroundColor: Theme.of(context).colorScheme.primary,
-                  tooltip: 'Switch Map Layer',
-                  child: Icon(activeLayerIcon),
-                  onPressed: () {
-                    _cancelShake();
-                    _showLayerSwitcherSheet(context, ref);
-                  },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FloatingActionButton.small(
+                      key: const Key('map_zoom_in_button'),
+                      heroTag: 'map_zoom_in',
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: atMaxZoom
+                          ? Theme.of(context).disabledColor
+                          : Theme.of(context).colorScheme.primary,
+                      tooltip: 'Zoom In',
+                      onPressed: atMaxZoom
+                          ? null
+                          : () => _zoomBy(1.0, calibration, currentGameId),
+                      child: const Icon(Icons.add),
+                    ),
+                    const SizedBox(height: 8),
+                    FloatingActionButton.small(
+                      key: const Key('map_zoom_out_button'),
+                      heroTag: 'map_zoom_out',
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: atMinZoom
+                          ? Theme.of(context).disabledColor
+                          : Theme.of(context).colorScheme.primary,
+                      tooltip: 'Zoom Out',
+                      onPressed: atMinZoom
+                          ? null
+                          : () => _zoomBy(-1.0, calibration, currentGameId),
+                      child: const Icon(Icons.remove),
+                    ),
+                    const SizedBox(height: 12),
+                    FloatingActionButton.small(
+                      heroTag: 'map_layer_switcher',
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      tooltip: 'Switch Map Layer',
+                      child: Icon(activeLayerIcon),
+                      onPressed: () {
+                        _cancelShake();
+                        _showLayerSwitcherSheet(context, ref);
+                      },
+                    ),
+                  ],
                 ),
               ),
 
@@ -1518,7 +1619,8 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                               nearest.gameY,
                               calibration,
                             );
-                            _mapController.move(target, 4.5);
+                            final focusZoom = calibration.clampZoom(4.5);
+                            _mapController.move(target, focusZoom);
                             _triggerMarkerShake(
                               nearest.id,
                               openCardOnComplete: false,
@@ -1587,7 +1689,10 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                                     if (mounted) {
                                       hostRef.read(selectedPoiProvider.notifier).state =
                                           nearest;
-                                      _mapController.move(target, 4.5);
+                                      _mapController.move(
+                                        target,
+                                        calibration.clampZoom(4.5),
+                                      );
                                       _showPoiDetails(hostContext, hostRef, nearest);
                                     }
                                   },
@@ -1695,7 +1800,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
 
   // ---- Custom Pin UI helpers ----
 
-  Widget _buildCustomPinMarker(CustomPin pin) {
+  Widget _buildCustomPinMarker(CustomPin pin, {double iconSize = 22.0}) {
     final color = IconRegistry.parseHexColor(pin.colorHex);
     final icon = IconRegistry.resolve(pin.iconKey);
     return Container(
@@ -1715,7 +1820,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
         child: Icon(
           icon,
           color: Colors.white,
-          size: 22,
+          size: iconSize,
         ),
       ),
     );

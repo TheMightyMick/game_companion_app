@@ -1,3 +1,4 @@
+import 'package:game_companion_sdk/sdk/models/custom_pin.dart';
 import 'package:game_companion_sdk/sdk/models/map_poi.dart';
 import 'package:game_companion_sdk/ui/providers/wiki_providers.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -1345,5 +1346,150 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
     expect(find.textContaining('Targeted closest (~'), findsNothing);
     expect(find.text('Paleto Cove Propeller Assembly'), findsOneWidget);
+  });
+
+  testWidgets('GTA 6 MapTab decouples maxNativeZoom (4) from maxZoom (7.0) and retains ancestors on tile error', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gta6'),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
+          poiProvider.overrideWith((ref) => Future.value([])),
+          mapPoiProvider.overrideWith((ref) => Future.value([])),
+          wikiItemsProvider.overrideWith((ref) => Future.value([])),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: MapTab()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final flutterMap = tester.widget<FlutterMap>(find.byType(FlutterMap));
+    expect(flutterMap.options.minZoom, 0.0);
+    expect(flutterMap.options.maxZoom, 7.0);
+    expect(flutterMap.options.initialZoom, 1.5);
+
+    final tileLayer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(tileLayer.minNativeZoom, 2);
+    expect(tileLayer.maxNativeZoom, 4);
+    expect(tileLayer.maxZoom, double.infinity);
+    expect(tileLayer.errorImage, isNull);
+    expect(tileLayer.tileBounds, isNotNull);
+
+    expect(find.byKey(const Key('map_zoom_in_button')), findsOneWidget);
+    expect(find.byKey(const Key('map_zoom_out_button')), findsOneWidget);
+  });
+
+  testWidgets('GTA 6 zoom controls respect [0.0, 7.0], clamp target jumps, and compact markers at z >= 5.5', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final gta6Cal = GameRegistry().getGame('gta6')!.mapConfig!.calibration;
+    final testPoi = MapPointOfInterest(
+      id: 'gta6_shop_1',
+      name: 'Vice City Outfitters',
+      category: 'shops_customization',
+      subCategory: 'clothing_stores',
+      gameX: -3400.0,
+      gameY: 800.0,
+      description: 'Enterable clothing store',
+      isCollectable: false,
+    );
+    final testPin = CustomPin(
+      id: 'pin_1',
+      title: 'Enterable Motel',
+      note: 'Dark-blue footprint',
+      iconKey: 'location_on',
+      colorHex: '#FF448AFF',
+      gameX: -3350.0,
+      gameY: 820.0,
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gta6'),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
+        poiProvider.overrideWith((ref) => Future.value([testPoi])),
+        mapPoiProvider.overrideWith((ref) => Future.value([testPoi])),
+        wikiItemsProvider.overrideWith((ref) => Future.value([])),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: MapTab()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    await container.read(customPinsProvider.notifier).addPin(testPin);
+    await tester.pump();
+
+    // At initial zoom (1.5 < 5.5), markers use standard 40.0 (POI) and 48.0 (custom pin).
+    var markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markerLayer.markers.length, 2);
+    expect(markerLayer.markers[0].width, 40.0);
+    expect(markerLayer.markers[1].width, 48.0);
+
+    // Step zoom up to 5.5 via the '+' button (1.5 -> 2.5 -> 3.5 -> 4.5 -> 5.5).
+    for (int i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('map_zoom_in_button')));
+      await tester.pump();
+    }
+    await tester.pump();
+
+    // At z == 5.5, GTA 6 markers compact to 32.0 (unselected POI) and 36.0 (custom pin).
+    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markerLayer.markers[0].width, 32.0);
+    expect(markerLayer.markers[1].width, 36.0);
+
+    // Selecting the POI at z >= 5.5 enlarges it to compact-selected 42.0 (not 50.0).
+    container.read(selectedPoiProvider.notifier).state = testPoi;
+    await tester.pump();
+    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markerLayer.markers[0].width, 42.0);
+    container.read(selectedPoiProvider.notifier).state = null;
+    await tester.pump();
+
+    // Tap '+' twice more (5.5 -> 6.5 -> 7.0) and verify Zoom In button disables at maxZoom (7.0).
+    await tester.tap(find.byKey(const Key('map_zoom_in_button')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('map_zoom_in_button')));
+    await tester.pump();
+
+    final zoomInFab = tester.widget<FloatingActionButton>(
+      find.byKey(const Key('map_zoom_in_button')),
+    );
+    expect(zoomInFab.onPressed, isNull);
+
+    // Programmatic TargetMapPosition jump with zoom below minZoom clamps cleanly to 0.0.
+    container.read(targetMapPositionProvider.notifier).state = TargetMapPosition(
+      position: inGameToMapCoordsForGame(-3400.0, 800.0, gta6Cal),
+      zoom: -5.0,
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final zoomOutFab = tester.widget<FloatingActionButton>(
+      find.byKey(const Key('map_zoom_out_button')),
+    );
+    expect(zoomOutFab.onPressed, isNull);
+
+    // Markers restore to standard 40.0 / 48.0 below 5.5.
+    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    expect(markerLayer.markers[0].width, 40.0);
+    expect(markerLayer.markers[1].width, 48.0);
+
+    // Drain any pending flutter_map/Material timers before teardown.
+    await tester.pump(const Duration(seconds: 2));
   });
 }
