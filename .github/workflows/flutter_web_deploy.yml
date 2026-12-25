@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main # Or your default branch name
-      - feat/gta6-edition
-  workflow_dispatch:
 
 permissions:
   contents: read
