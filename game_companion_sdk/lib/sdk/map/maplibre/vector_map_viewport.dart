@@ -117,16 +117,16 @@ class VectorMapSurfaceRequest {
   });
 
   double get initialCenterX =>
-      mapConfig.vectorInitialCenterX ?? mapConfig.initialCenterX ?? 2560.0;
+      mapConfig.vectorInitialCenterX ?? mapConfig.initialCenterX ?? -250.0;
 
   double get initialCenterY =>
-      mapConfig.vectorInitialCenterY ?? mapConfig.initialCenterY ?? -1720.0;
+      mapConfig.vectorInitialCenterY ?? mapConfig.initialCenterY ?? -200.0;
 
-  double get initialZoom => mapConfig.vectorInitialZoom ?? 14.0;
+  double get initialZoom => mapConfig.vectorInitialZoom ?? 13.8;
 
-  double get minZoom => mapConfig.vectorMinZoom ?? 9.5;
+  double get minZoom => mapConfig.vectorMinZoom ?? 9.6;
 
-  double get maxZoom => mapConfig.vectorMaxZoom ?? 18.0;
+  double get maxZoom => mapConfig.vectorMaxZoom ?? 18.5;
 
   double clampZoom(double zoom) => zoom.clamp(minZoom, maxZoom).toDouble();
 }

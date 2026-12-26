@@ -2,7 +2,7 @@
 # See https://dart.dev/tools/pub/glossary#lockfile
 packages:
   archive:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: archive
       sha256: "2ee98b24d2ee2d856bf71a1ce52e73205296aa8b2b1d12d0aa51f3798e330f0f"

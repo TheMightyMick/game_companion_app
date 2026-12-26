@@ -76,8 +76,16 @@ class GameMapConfig {
   final double? initialCenterY;
   final String? attribution;
   final String? vectorAttribution;
+  final List<String> additionalAttributions;
   final String? labelsDataFile;
-  final String? vectorDataAsset;
+  final String? vectorBaseAsset;
+  final String? vectorBuildingsAsset;
+  final String? vectorLabelsAsset;
+  final String? vectorPackBaseUrl;
+  final double? vectorBoundsMinX;
+  final double? vectorBoundsMaxX;
+  final double? vectorBoundsMinY;
+  final double? vectorBoundsMaxY;
   final double? vectorInitialCenterX;
   final double? vectorInitialCenterY;
   final double? vectorInitialZoom;
@@ -99,8 +107,16 @@ class GameMapConfig {
     this.initialCenterY,
     this.attribution,
     this.vectorAttribution,
+    this.additionalAttributions = const [],
     this.labelsDataFile,
-    this.vectorDataAsset,
+    this.vectorBaseAsset,
+    this.vectorBuildingsAsset,
+    this.vectorLabelsAsset,
+    this.vectorPackBaseUrl,
+    this.vectorBoundsMinX,
+    this.vectorBoundsMaxX,
+    this.vectorBoundsMinY,
+    this.vectorBoundsMaxY,
     this.vectorInitialCenterX,
     this.vectorInitialCenterY,
     this.vectorInitialZoom,
@@ -115,6 +131,12 @@ class GameMapConfig {
       baseMapTopY != null &&
       baseMapRightX != null &&
       baseMapBottomY != null;
+
+  bool get hasVectorBounds =>
+      vectorBoundsMinX != null &&
+      vectorBoundsMaxX != null &&
+      vectorBoundsMinY != null &&
+      vectorBoundsMaxY != null;
 
   bool get hasInitialCenter =>
       initialCenterX != null && initialCenterY != null;

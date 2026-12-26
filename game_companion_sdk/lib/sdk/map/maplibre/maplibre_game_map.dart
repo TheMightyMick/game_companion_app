@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,16 +10,17 @@ import 'vector_map_viewport.dart';
 
 /// Production GPU-accelerated MapLibre widget for GTA 6 (`MapEngine.mapLibre`).
 ///
-/// Design invariants:
-/// - Builds [MapStyle.json] **once** at mount and keeps [MapOptions.style]
-///   constant thereafter so Day ↔ Night and 2D ↔ 3D transitions mutate paint,
-///   visibility, and lighting atomically via [StyleController.batch] with
-///   **zero style reload and zero visual flash**.
-/// - Locks pitch & bearing gestures in 2D (`pitch: 0°`, `bearing: 0°`) and
-///   unlocks free tilt & rotation gestures in 3D (`pitch: ~55°`).
-/// - Swaps cleanly between flat 2D `FillStyleLayer` + `LineStyleLayer`
-///   footprints and 3D `FillExtrusionStyleLayer` geometry so 2D has zero
-///   extrusion edge lean while 3D animates smoothly.
+/// Architecture & zero-GC loading pipeline:
+/// - Builds a lightweight immutable [MapStyle.json] shell **once** at mount
+///   (with empty placeholder sources) so [MapOptions.style] never changes
+///   identity across Day ↔ Night or 2D ↔ 3D toggles — guaranteeing **zero
+///   style reload and zero flash**.
+/// - Loads three split `.geojson.gz` assets (`leonida_base`,
+///   `leonida_buildings`, `leonida_labels`) in parallel, decompresses them
+///   straight to raw UTF-8 strings via [GZipDecoder], and streams them directly
+///   into MapLibre's native/WASM GeoJSON parser via
+///   [StyleSources.updateGeoJsonData] with **zero Dart `jsonDecode`/`jsonEncode`
+///   GC churn**.
 class MapLibreGameMap extends StatefulWidget {
   final VectorMapSurfaceRequest request;
 
@@ -37,7 +39,9 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
   static const double _k3dDefaultBearing = -18.0;
   static const double _kMin3dZoom = 13.6;
 
-  MapStyle? _initialStyle;
+  late final MapStyle _initialStyle;
+  late final Future<({String base, String buildings, String labels})>
+      _vectorDataFuture;
   String? _loadError;
   MapController? _mapController;
   StyleController? _styleController;
@@ -64,28 +68,76 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       is3d: _is3d,
       theme: _activeTheme,
     );
-    unawaited(_loadInitialStyle());
-  }
-
-  Future<void> _loadInitialStyle() async {
-    try {
-      final assetPath = widget.request.mapConfig.vectorDataAsset ??
-          'assets/data/gta6_vector_prototype.geojson';
-      final raw = await rootBundle.loadString(assetPath);
-      final decoded = jsonDecode(raw) as Map<String, Object?>;
-      final styleJson = Gta6MapStyleBuilder.buildStyleJson(
+    _initialStyle = MapStyle.json(
+      Gta6MapStyleBuilder.buildStyleJson(
         theme: _activeTheme,
         is3d: _is3d,
-        inlineGeoJson: decoded,
+      ),
+    );
+    _vectorDataFuture = _loadSplitVectorAssets();
+  }
+
+  Future<String> _loadGeoJsonAssetText(String assetPath) async {
+    final byteData = await rootBundle.load(assetPath);
+    final rawBytes = byteData.buffer.asUint8List(
+      byteData.offsetInBytes,
+      byteData.lengthInBytes,
+    );
+    final bytes = assetPath.endsWith('.gz')
+        ? const GZipDecoder().decodeBytes(rawBytes)
+        : rawBytes;
+    return utf8.decode(bytes);
+  }
+
+  Future<({String base, String buildings, String labels})>
+      _loadSplitVectorAssets() async {
+    final cfg = widget.request.mapConfig;
+    final basePath = cfg.vectorBaseAsset ?? 'assets/data/leonida_base.geojson.gz';
+    final buildingsPath =
+        cfg.vectorBuildingsAsset ?? 'assets/data/leonida_buildings.geojson.gz';
+    final labelsPath =
+        cfg.vectorLabelsAsset ?? 'assets/data/leonida_labels.geojson.gz';
+
+    final results = await Future.wait<String>(<Future<String>>[
+      _loadGeoJsonAssetText(basePath),
+      _loadGeoJsonAssetText(buildingsPath),
+      _loadGeoJsonAssetText(labelsPath),
+    ]);
+    return (
+      base: results[0],
+      buildings: results[1],
+      labels: results[2],
+    );
+  }
+
+  Future<void> _hydrateStyleSources(StyleController style) async {
+    try {
+      final pack = await _vectorDataFuture;
+      if (!mounted || !identical(_styleController, style)) return;
+      await Future.wait<void>(<Future<void>>[
+        style.sources.updateGeoJsonData(
+          Gta6StyleIds.baseSourceId,
+          GeoJsonData.text(pack.base),
+        ),
+        style.sources.updateGeoJsonData(
+          Gta6StyleIds.buildingsSourceId,
+          GeoJsonData.text(pack.buildings),
+        ),
+        style.sources.updateGeoJsonData(
+          Gta6StyleIds.labelsSourceId,
+          GeoJsonData.text(pack.labels),
+        ),
+      ]);
+      if (!mounted || !identical(_styleController, style)) return;
+      await Gta6MapStyleBuilder.applyToStyleController(
+        style,
+        theme: _activeTheme,
+        is3d: _is3d,
       );
-      if (!mounted) return;
-      setState(() {
-        _initialStyle = MapStyle.json(styleJson);
-      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _loadError = 'Failed to load vector map data: $e';
+        _loadError = 'Failed to load Leonida vector map data: $e';
       });
     }
   }
@@ -128,8 +180,6 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
     final controller = _mapController;
 
     if (enabled) {
-      // Turn on 3D extrusions & directional lighting before pitching up so the
-      // skyline rises cleanly during the ease animation.
       if (style != null) {
         await Gta6MapStyleBuilder.applyToStyleController(
           style,
@@ -166,8 +216,6 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       );
       widget.request.onCameraChanged?.call(_currentCamera);
     } else {
-      // Smoothly flatten pitch -> 0° and bearing -> 0° (north-up) first, then
-      // switch to razor-sharp flat 2D footprints with zero extrusion edge lean.
       if (controller != null) {
         await controller.animateCamera(
           const CameraUpdate.position(
@@ -303,6 +351,14 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
 
   GeoBox? _buildMaxBounds() {
     final cfg = widget.request.mapConfig;
+    if (cfg.hasVectorBounds) {
+      return widget.request.projection.gameBoundsToGeoBox(
+        minX: cfg.vectorBoundsMinX!,
+        minY: cfg.vectorBoundsMinY!,
+        maxX: cfg.vectorBoundsMaxX!,
+        maxY: cfg.vectorBoundsMaxY!,
+      );
+    }
     if (!cfg.hasBaseMapBounds) return null;
     return widget.request.projection.gameBoundsToGeoBox(
       minX: cfg.baseMapLeftX!,
@@ -331,16 +387,6 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       );
     }
 
-    final initialStyle = _initialStyle;
-    if (initialStyle == null) {
-      return ColoredBox(
-        color: palette.ocean,
-        child: const Center(
-          child: CircularProgressIndicator.adaptive(),
-        ),
-      );
-    }
-
     final initialCenter = widget.request.projection.gameToGeographic(
       widget.request.initialCenterX,
       widget.request.initialCenterY,
@@ -363,7 +409,7 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       color: palette.ocean,
       child: MapLibreMap(
         options: MapOptions(
-          style: initialStyle,
+          style: _initialStyle,
           loadColor: palette.ocean,
           initCamera: CameraUpdate.position(
             center: initialCenter,
@@ -390,13 +436,7 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
         },
         onStyleLoaded: (style) {
           _styleController = style;
-          unawaited(
-            Gta6MapStyleBuilder.applyToStyleController(
-              style,
-              theme: _activeTheme,
-              is3d: _is3d,
-            ),
-          );
+          unawaited(_hydrateStyleSources(style));
         },
         onCameraMove: (event) => _handleCameraPosition(event.camera),
         onCameraMoveEnd: (event) => _handleCameraPosition(event.camera),

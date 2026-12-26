@@ -218,10 +218,10 @@ void main() {
       // No noisy attribution badge on map canvas
       expect(find.byKey(const Key('map_attribution_badge')), findsNothing);
 
-      // Initial camera framed over Vice City test district in 2D Day mode
-      expect(fakeController!.currentCamera.gameX, 2560.0);
-      expect(fakeController!.currentCamera.gameY, -1720.0);
-      expect(fakeController!.currentCamera.zoom, 14.0);
+      // Initial camera framed over Downtown Vice City / Catalan Bay / Vice Beach
+      expect(fakeController!.currentCamera.gameX, -250.0);
+      expect(fakeController!.currentCamera.gameY, -200.0);
+      expect(fakeController!.currentCamera.zoom, 13.8);
       expect(fakeController!.currentCamera.pitch, 0.0);
       expect(fakeController!.currentCamera.is3d, isFalse);
       expect(fakeController!.currentCamera.theme, Gta6MapTheme.day);
@@ -265,24 +265,24 @@ void main() {
       expect(fakeController!.currentCamera.bearing, 0.0);
       expect(find.text('3D'), findsOneWidget);
 
-      // Zoom in to max (18.0) disables '+' button
-      for (int i = 0; i < 4; i++) {
+      // Zoom in to max (18.5) disables '+' button
+      for (int i = 0; i < 5; i++) {
         await tester.tap(find.byKey(const Key('map_zoom_in_button')));
         await tester.pump();
       }
-      expect(fakeController!.currentCamera.zoom, 18.0);
+      expect(fakeController!.currentCamera.zoom, 18.5);
       final zoomInFab = tester.widget<FloatingActionButton>(
         find.byKey(const Key('map_zoom_in_button')),
       );
       expect(zoomInFab.onPressed, isNull);
 
-      // Recenter restores Vice City frame cleanly
+      // Recenter restores Downtown Vice City frame cleanly
       await tester.tap(find.byKey(const Key('map_recenter_button')));
       await tester.pump();
       expect(fakeController!.recenterCount, 1);
-      expect(fakeController!.currentCamera.zoom, 14.0);
-      expect(fakeController!.currentCamera.gameX, 2560.0);
-      expect(fakeController!.currentCamera.gameY, -1720.0);
+      expect(fakeController!.currentCamera.zoom, 13.8);
+      expect(fakeController!.currentCamera.gameX, -250.0);
+      expect(fakeController!.currentCamera.gameY, -200.0);
     },
   );
 
@@ -375,7 +375,7 @@ void main() {
   );
 
   testWidgets(
-    'GameSwitcherDrawer displays MapLibre vector credit cleanly alongside CC BY 4.0 credit',
+    'GameSwitcherDrawer displays complete CC BY 4.0 and MapLibre credits cleanly',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const ProviderScope(
@@ -396,7 +396,19 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text('Vector renderer © MapLibre · Leonida clean-room prototype'),
+        find.text(
+          'Map vector data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'GTA VI 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Vector renderer © MapLibre'),
         findsOneWidget,
       );
     },

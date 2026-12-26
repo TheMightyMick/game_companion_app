@@ -159,10 +159,10 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     VectorMapCameraState camera,
     GameMapConfig? mapConfig,
   ) {
-    final minZoom = mapConfig?.vectorMinZoom ?? 9.5;
-    final maxZoom = mapConfig?.vectorMaxZoom ?? 18.0;
+    final minZoom = mapConfig?.vectorMinZoom ?? 9.6;
+    final maxZoom = mapConfig?.vectorMaxZoom ?? 18.5;
     final prevZoom =
-        _vectorZoomByGame[gameId] ?? mapConfig?.vectorInitialZoom ?? 14.0;
+        _vectorZoomByGame[gameId] ?? mapConfig?.vectorInitialZoom ?? 13.8;
     final prevBearing = _vectorBearingByGame[gameId] ?? 0.0;
     _vectorZoomByGame[gameId] = camera.zoom;
     _vectorBearingByGame[gameId] = camera.bearing;
@@ -214,8 +214,8 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
   }
 
   double _resolveVectorTargetZoom(double requestedZoom, GameMapConfig? config) {
-    final minZoom = config?.vectorMinZoom ?? 9.5;
-    final maxZoom = config?.vectorMaxZoom ?? 18.0;
+    final minZoom = config?.vectorMinZoom ?? 9.6;
+    final maxZoom = config?.vectorMaxZoom ?? 18.5;
     // Map legacy CrsSimple zoom values (0..7) into the vector zoom range so
     // Search-to-Map and Find Next Closest jumps frame buildings cleanly.
     final mapped = requestedZoom <= 7.5
@@ -489,12 +489,12 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
 
     final currentZoom = _currentZoomByGame[currentGameId] ?? calibration.initialZoom;
     final currentVectorZoom =
-        _vectorZoomByGame[currentGameId] ?? mapConfig?.vectorInitialZoom ?? 14.0;
+        _vectorZoomByGame[currentGameId] ?? mapConfig?.vectorInitialZoom ?? 13.8;
     final currentVectorBearing = _vectorBearingByGame[currentGameId] ?? 0.0;
     final show3dCompass =
         isMapLibreEngine && is3dMode && currentVectorBearing.abs() > 1.5;
-    final vectorMinZoom = mapConfig?.vectorMinZoom ?? 9.5;
-    final vectorMaxZoom = mapConfig?.vectorMaxZoom ?? 18.0;
+    final vectorMinZoom = mapConfig?.vectorMinZoom ?? 9.6;
+    final vectorMaxZoom = mapConfig?.vectorMaxZoom ?? 18.5;
     final isCompactHighZoom = isMapLibreEngine
         ? currentVectorZoom >= _kVectorCompactMarkerZoomThreshold
         : (currentGameId == 'gta6' &&

@@ -60,17 +60,31 @@ class GameRegistry {
         baseMapBottomY: -10112.0,
         initialCenterX: -3400.0,
         initialCenterY: 800.0,
-        vectorDataAsset: 'assets/data/gta6_vector_prototype.geojson',
-        // Initial vector camera framed cleanly over the high-detail Vice City district
-        // (Downtown Vice, Starfish Island, Interchange & Vice Beach Barrier Island).
-        vectorInitialCenterX: 2560.0,
-        vectorInitialCenterY: -1720.0,
-        vectorInitialZoom: 14.0,
-        vectorMinZoom: 9.5,
-        vectorMaxZoom: 18.0,
+        vectorBaseAsset: 'assets/data/leonida_base.geojson.gz',
+        vectorBuildingsAsset: 'assets/data/leonida_buildings.geojson.gz',
+        vectorLabelsAsset: 'assets/data/leonida_labels.geojson.gz',
+        vectorPackBaseUrl:
+            'https://themightymick.github.io/gta6-map-tiles/vector',
+        // Padded Leonida island + Leonida Keys bounds so overview zoom frames
+        // the entire state cleanly without drifting into infinite ocean.
+        vectorBoundsMinX: -11500.0,
+        vectorBoundsMaxX: 4500.0,
+        vectorBoundsMinY: -9800.0,
+        vectorBoundsMaxY: 11200.0,
+        // Initial vector camera centered on Downtown Vice City / Catalan Bay /
+        // Tequesta skyline and Vice Beach.
+        vectorInitialCenterX: -250.0,
+        vectorInitialCenterY: -200.0,
+        vectorInitialZoom: 13.8,
+        vectorMinZoom: 9.6,
+        vectorMaxZoom: 18.5,
         attribution: 'Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
         vectorAttribution:
-            'Vector renderer © MapLibre · Leonida clean-room prototype',
+            'Map vector data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
+        additionalAttributions: [
+          'GTA VI 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+          'Vector renderer © MapLibre',
+        ],
         labelsDataFile: 'assets/data/gta6_map_labels.json',
         defaultLayerId: 'day',
         layers: [

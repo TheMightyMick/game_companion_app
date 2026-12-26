@@ -16,6 +16,7 @@ class GameSwitcherDrawer extends ConsumerWidget {
         .expand((g) => <String?>[
               g.mapConfig?.attribution,
               g.mapConfig?.vectorAttribution,
+              ...?g.mapConfig?.additionalAttributions,
             ])
         .whereType<String>()
         .where((text) => text.isNotEmpty)
