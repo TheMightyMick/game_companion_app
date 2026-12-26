@@ -686,38 +686,6 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                 ),
               ),
 
-              // Subtle Map Tile Attribution (e.g., CC BY 4.0 credit for GTA VI tiles)
-              if (mapConfig?.attribution != null &&
-                  mapConfig!.attribution!.isNotEmpty &&
-                  filterState.enabledSubcategories.isNotEmpty)
-                Positioned(
-                  bottom: 6,
-                  left: 72,
-                  right: 84,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: Container(
-                        key: const Key('map_attribution_badge'),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          mapConfig.attribution!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-
               // Empty-Filter Helper State
               if (filterState.enabledSubcategories.isEmpty)
                 Positioned(

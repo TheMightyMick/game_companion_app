@@ -1383,6 +1383,8 @@ void main() {
 
     expect(find.byKey(const Key('map_zoom_in_button')), findsOneWidget);
     expect(find.byKey(const Key('map_zoom_out_button')), findsOneWidget);
+    expect(find.byKey(const Key('map_attribution_badge')), findsNothing);
+    expect(find.textContaining('map.gtadb.org'), findsNothing);
   });
 
   testWidgets('GTA 6 zoom controls respect [0.0, 7.0], clamp target jumps, and compact markers at z >= 5.5', (WidgetTester tester) async {

@@ -12,6 +12,12 @@ class GameSwitcherDrawer extends ConsumerWidget {
     final registry = ref.watch(gameRegistryProvider);
     final currentGameId = ref.watch(currentGameIdProvider);
     final games = registry.allGames;
+    final attributions = games
+        .map((g) => g.mapConfig?.attribution)
+        .whereType<String>()
+        .where((text) => text.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
 
     return Drawer(
       child: ListView(
@@ -87,6 +93,38 @@ class GameSwitcherDrawer extends ConsumerWidget {
               ref.read(onboardingCompletedProvider.notifier).resetOnboarding();
             },
           ),
+          if (attributions.isNotEmpty) ...[
+            const Divider(),
+            SafeArea(
+              top: false,
+              child: Padding(
+                key: const Key('drawer_attribution_footer'),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Credits & Attribution',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final credit in attributions)
+                      Text(
+                        credit,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontSize: 11,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
