@@ -65,18 +65,21 @@ class GameRegistry {
         vectorLabelsAsset: 'assets/data/leonida_labels.geojson.gz',
         vectorPackBaseUrl:
             'https://themightymick.github.io/gta6-map-tiles/vector',
-        // Padded Leonida island + Leonida Keys bounds so overview zoom frames
-        // the entire state cleanly without drifting into infinite ocean.
-        vectorBoundsMinX: -11500.0,
-        vectorBoundsMaxX: 4500.0,
-        vectorBoundsMinY: -9800.0,
-        vectorBoundsMaxY: 11200.0,
+        // Generously padded Leonida island + Leonida Keys + surrounding waters
+        // bounds (widescreen-friendly E-W ocean buffer) so full-island overview
+        // frames Mount Kalaga -> Leonida Keys AND all ocean labels (Gulf of
+        // Leonida, Atlantic Ocean, Leonida Straits) without clipping on mobile
+        // or desktop viewports.
+        vectorBoundsMinX: -19000.0,
+        vectorBoundsMaxX: 12000.0,
+        vectorBoundsMinY: -11600.0,
+        vectorBoundsMaxY: 12000.0,
         // Initial vector camera centered on Downtown Vice City / Catalan Bay /
         // Tequesta skyline and Vice Beach.
         vectorInitialCenterX: -250.0,
         vectorInitialCenterY: -200.0,
         vectorInitialZoom: 13.8,
-        vectorMinZoom: 9.6,
+        vectorMinZoom: 9.2,
         vectorMaxZoom: 18.5,
         attribution: 'Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
         vectorAttribution:
@@ -94,7 +97,7 @@ class GameRegistry {
             // Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#2E9BB8',
+            backgroundColorHex: '#2D94B4',
             iconKey: 'light_mode',
           ),
           MapLayerConfig(
@@ -102,7 +105,7 @@ class GameRegistry {
             displayName: 'Leonida Night',
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#2E356B',
+            backgroundColorHex: '#32396E',
             iconKey: 'dark_mode',
           ),
           // TODO: Enable gtadb.org `satellite,1` (z=0..7) layer once R2/CDN mirror is hosted.

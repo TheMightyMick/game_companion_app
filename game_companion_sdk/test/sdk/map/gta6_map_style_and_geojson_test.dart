@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_companion_sdk/sdk/map/game_coordinate_projection.dart';
@@ -308,77 +309,237 @@ void main() {
     });
   });
 
-  group('Gta6MapStyleBuilder (Full-Island Vector Stack)', () {
-    test('layers shallow water ABOVE ocean and BELOW land, styles rails, and enforces round road joins', () {
-      final style = Gta6MapStyleBuilder.buildStyleMap(
+  group('Gta6MapStyleBuilder (Studio Cartography & Non-Cartoon Roads)', () {
+    double contrastRatio(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+      final lighter = math.max(la, lb);
+      final darker = math.min(la, lb);
+      return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    test('renders flat matte borderless roads (zero casings/dashes, butt caps, round joins, base-2 exponential zoom)', () {
+      final nightStyle = Gta6MapStyleBuilder.buildStyleMap(
         theme: Gta6MapTheme.night,
         is3d: false,
       );
+      final dayStyle = Gta6MapStyleBuilder.buildStyleMap(
+        theme: Gta6MapTheme.day,
+        is3d: false,
+      );
 
-      expect(style['version'], 8);
-      expect(style['glyphs'], Gta6StyleIds.glyphsUrl);
+      expect(nightStyle['version'], 8);
+      expect(nightStyle['glyphs'], Gta6StyleIds.glyphsUrl);
 
-      final layers = (style['layers'] as List<Object?>)
+      final layers = (nightStyle['layers'] as List<Object?>)
+          .cast<Map<String, Object?>>();
+      final dayLayers = (dayStyle['layers'] as List<Object?>)
           .cast<Map<String, Object?>>();
       int indexOf(String id) => layers.indexWhere((l) => l['id'] == id);
-      Map<String, Object?> layerById(String id) =>
-          layers.firstWhere((l) => l['id'] == id);
+      Map<String, Object?> layerById(
+        List<Map<String, Object?>> list,
+        String id,
+      ) =>
+          list.firstWhere((l) => l['id'] == id);
 
-      // Shallow coastal halo must draw above ocean background and below landmass
-      expect(indexOf(Gta6StyleIds.background), lessThan(indexOf(Gta6StyleIds.shallowWater)));
-      expect(indexOf(Gta6StyleIds.shallowWater), lessThan(indexOf(Gta6StyleIds.land)));
-      expect(indexOf(Gta6StyleIds.land), lessThan(indexOf(Gta6StyleIds.paved)));
-      expect(indexOf(Gta6StyleIds.railBed), greaterThan(indexOf(Gta6StyleIds.paved)));
+      // Shallow coastal halo draws above ocean background and below landmass
+      expect(
+        indexOf(Gta6StyleIds.background),
+        lessThan(indexOf(Gta6StyleIds.shallowWater)),
+      );
+      expect(
+        indexOf(Gta6StyleIds.shallowWater),
+        lessThan(indexOf(Gta6StyleIds.land)),
+      );
+      expect(
+        indexOf(Gta6StyleIds.land),
+        lessThan(indexOf(Gta6StyleIds.paved)),
+      );
+      expect(
+        indexOf(Gta6StyleIds.railBed),
+        greaterThan(indexOf(Gta6StyleIds.paved)),
+      );
 
-      // Round joins/caps on highways and streets prevent spiky curve artifacts
-      for (final roadLayerId in const [
-        Gta6StyleIds.roadHighwayCasing,
-        Gta6StyleIds.roadHighwayFill,
-        Gta6StyleIds.roadMainFill,
-        Gta6StyleIds.roadStreetFill,
-      ]) {
-        final layout = layerById(roadLayerId)['layout'] as Map;
-        expect(layout['line-join'], 'round');
-        expect(layout['line-cap'], 'round');
+      // Zero cartoon casings or dashed highway centerlines exist anywhere
+      for (final l in layers) {
+        final id = l['id'] as String;
+        expect(id.contains('casing'), isFalse,
+            reason: 'Road casings must be completely removed: $id');
+        expect(id.contains('centerline'), isFalse,
+            reason: 'Dashed highway centerlines must be removed: $id');
       }
 
-      // Exact Night palette contrast tokens
+      // Road tiers stack strictly upward: minor -> street -> main -> highway
       expect(
-        (layerById(Gta6StyleIds.background)['paint'] as Map)['background-color'],
-        '#2e356b',
+        indexOf(Gta6StyleIds.roadMinorFill),
+        lessThan(indexOf(Gta6StyleIds.roadStreetFill)),
       );
       expect(
-        (layerById(Gta6StyleIds.land)['paint'] as Map)['fill-color'],
-        '#161a2c',
+        indexOf(Gta6StyleIds.roadStreetFill),
+        lessThan(indexOf(Gta6StyleIds.roadMainFill)),
       );
       expect(
-        (layerById(Gta6StyleIds.roadHighwayFill)['paint'] as Map)['line-color'],
-        '#7d8498',
+        indexOf(Gta6StyleIds.roadMainFill),
+        lessThan(indexOf(Gta6StyleIds.roadHighwayFill)),
+      );
+
+      // Every road layer uses `line-cap: butt`, `line-join: round`,
+      // base-2 exponential zoom widths, and zero dashes.
+      for (final roadLayerId in const [
+        Gta6StyleIds.roadMinorFill,
+        Gta6StyleIds.roadStreetFill,
+        Gta6StyleIds.roadMainFill,
+        Gta6StyleIds.roadHighwayFill,
+      ]) {
+        final layer = layerById(layers, roadLayerId);
+        final layout = layer['layout'] as Map;
+        final paint = layer['paint'] as Map;
+        expect(layout['line-cap'], 'butt',
+            reason: '$roadLayerId must use butt caps for clean ramp joins');
+        expect(layout['line-join'], 'round',
+            reason: '$roadLayerId must use round joins for smooth curves');
+        expect(paint.containsKey('line-dasharray'), isFalse,
+            reason: '$roadLayerId must be a flat borderless ribbon');
+
+        final widthExpr = paint['line-width'] as List<Object?>;
+        expect(widthExpr[0], 'interpolate');
+        expect(widthExpr[1], ['exponential', 2],
+            reason: '$roadLayerId must use base-2 exponential zoom scaling');
+      }
+
+      // Highway overview hairline stays delicate (<= 1.0px at minZoom 9.2)
+      final hwWidth = (layerById(layers, Gta6StyleIds.roadHighwayFill)['paint']
+          as Map)['line-width'] as List<Object?>;
+      expect((hwWidth[4] as num).toDouble(), lessThanOrEqualTo(1.0));
+
+      // Authentic matte Day palette tokens
+      expect(
+        (layerById(dayLayers, Gta6StyleIds.background)['paint']
+            as Map)['background-color'],
+        '#2d94b4',
       );
       expect(
-        (layerById(Gta6StyleIds.roadStreetFill)['paint'] as Map)['line-color'],
-        '#60687e',
+        (layerById(dayLayers, Gta6StyleIds.urban)['paint'] as Map)['fill-color'],
+        '#a6aeb7',
       );
       expect(
-        (layerById(Gta6StyleIds.buildings2dEnterableOutline)['paint']
+        (layerById(dayLayers, Gta6StyleIds.roadHighwayFill)['paint']
             as Map)['line-color'],
-        '#5a93d6',
+        '#ece2be',
       );
+      expect(
+        (layerById(dayLayers, Gta6StyleIds.roadStreetFill)['paint']
+            as Map)['line-color'],
+        '#d2d8df',
+      );
+
+      // Authentic matte Night palette tokens
+      expect(
+        (layerById(layers, Gta6StyleIds.background)['paint']
+            as Map)['background-color'],
+        '#32396e',
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.urban)['paint'] as Map)['fill-color'],
+        '#1b2136',
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.roadHighwayFill)['paint']
+            as Map)['line-color'],
+        '#8e96aa',
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.roadStreetFill)['paint']
+            as Map)['line-color'],
+        '#6b7389',
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.buildings2dEnterableOutline)['paint']
+            as Map)['line-color'],
+        '#5f9be0',
+      );
+
+      // 2D standard building outline stays <= 1.0px so small buildings never darken,
+      // and both 2D enterable + 3D base outlines use smooth zoom opacity ramps.
+      final b2dOutWidth =
+          (layerById(layers, Gta6StyleIds.buildings2dOutline)['paint']
+              as Map)['line-width'] as List<Object?>;
+      expect((b2dOutWidth.last as num).toDouble(), lessThanOrEqualTo(1.0));
+      expect(
+        (layerById(layers, Gta6StyleIds.buildings2dEnterableOutline)['paint']
+            as Map)['line-opacity'],
+        isA<List>(),
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.buildings3dBaseOutline)['paint']
+            as Map)['line-opacity'],
+        isA<List>(),
+      );
+
+      // Rails remain subtle matte steel with butt caps and round joins
+      final railLayout =
+          layerById(layers, Gta6StyleIds.railBed)['layout'] as Map;
+      expect(railLayout['line-cap'], 'butt');
+      expect(railLayout['line-join'], 'round');
 
       // Single-font verified stacks prevent demotiles 404 errors.
       expect(
-        (layerById(Gta6StyleIds.overviewLabels)['layout'] as Map)['text-font'],
-        ['Open Sans Semibold'],
-      );
-      expect(
-        (layerById(Gta6StyleIds.cityLabels)['layout'] as Map)['text-font'],
-        ['Noto Sans Bold'],
-      );
-      expect(
-        (layerById(Gta6StyleIds.neighborhoodLabels)['layout']
+        (layerById(layers, Gta6StyleIds.overviewLabels)['layout']
             as Map)['text-font'],
         ['Open Sans Semibold'],
       );
+      expect(
+        (layerById(layers, Gta6StyleIds.cityLabels)['layout']
+            as Map)['text-font'],
+        ['Noto Sans Bold'],
+      );
+      expect(
+        (layerById(layers, Gta6StyleIds.neighborhoodLabels)['layout']
+            as Map)['text-font'],
+        ['Open Sans Semibold'],
+      );
+
+      // Overview label wrapping & padding prevent viewport-edge clipping
+      final overviewLayout =
+          layerById(layers, Gta6StyleIds.overviewLabels)['layout'] as Map;
+      expect((overviewLayout['text-max-width'] as num).toDouble(),
+          lessThanOrEqualTo(7.0));
+      expect((overviewLayout['text-padding'] as num).toDouble(),
+          greaterThanOrEqualTo(12.0));
+      expect(overviewLayout['text-justify'], 'center');
+    });
+
+    test('ocean overview labels sit well inside expanded vector maxBounds with zero edge clipping', () {
+      final cfg = GameRegistry().getGame('gta6')!.mapConfig!;
+      expect(cfg.hasVectorBounds, isTrue);
+      expect(cfg.vectorMinZoom, lessThanOrEqualTo(9.3));
+
+      final labelsFc =
+          _loadGzipGeoJson('assets/data/leonida_labels.geojson.gz');
+      final overviewOceanLabels = (labelsFc['features'] as List<Object?>)
+          .cast<Map<String, Object?>>()
+          .where((f) {
+            final p = f['properties'] as Map<String, Object?>;
+            return p['tier'] == 'overview' && p['kind'] == 'ocean';
+          })
+          .toList();
+
+      expect(overviewOceanLabels.length, greaterThanOrEqualTo(3));
+      for (final f in overviewOceanLabels) {
+        final p = f['properties'] as Map<String, Object?>;
+        final gx = (p['gameX'] as num).toDouble();
+        final gy = (p['gameY'] as num).toDouble();
+        // Guarantee >= 2,500 m breathing room to every maxBounds edge so
+        // Gulf of Leonida / Atlantic Ocean / Leonida Straits never clip.
+        expect(gx - cfg.vectorBoundsMinX!, greaterThanOrEqualTo(2500.0),
+            reason: '${p['name']} too close to west maxBounds edge');
+        expect(cfg.vectorBoundsMaxX! - gx, greaterThanOrEqualTo(2500.0),
+            reason: '${p['name']} too close to east maxBounds edge');
+        expect(gy - cfg.vectorBoundsMinY!, greaterThanOrEqualTo(2500.0),
+            reason: '${p['name']} too close to south maxBounds edge');
+        expect(cfg.vectorBoundsMaxY! - gy, greaterThanOrEqualTo(2500.0),
+            reason: '${p['name']} too close to north maxBounds edge');
+      }
     });
 
     test('toggles flat 2D building layers vs LOD-culled extruded 3D layers cleanly', () {
@@ -428,7 +589,7 @@ void main() {
       expect(((overviewLayer['paint'] as Map)['text-color'] as List).first, 'match');
     });
 
-    test('supports remote CDN baseUrl and PMTiles source overrides cleanly', () {
+    test('verifies Day and Night road/building luminance contrast ratios and CDN overrides', () {
       final cdnStyle = Gta6MapStyleBuilder.buildStyleMap(
         theme: Gta6MapTheme.day,
         is3d: true,
@@ -444,19 +605,67 @@ void main() {
         'https://themightymick.github.io/gta6-map-tiles/vector/leonida_buildings.geojson',
       );
 
-      // Night luminance contrast guard
+      // Day matte contrast & monotonic hierarchy guards (highway >= main > street > minor > urban)
+      const day = Gta6MapPalette.day;
+      expect(
+        day.highwayFill.computeLuminance(),
+        greaterThanOrEqualTo(day.mainFill.computeLuminance()),
+      );
+      expect(
+        day.mainFill.computeLuminance(),
+        greaterThan(day.streetFill.computeLuminance()),
+      );
+      expect(
+        day.streetFill.computeLuminance(),
+        greaterThan(day.minorFill.computeLuminance()),
+      );
+      expect(contrastRatio(day.highwayFill, day.urban), greaterThan(1.65));
+      expect(contrastRatio(day.mainFill, day.urban), greaterThan(1.60));
+      expect(contrastRatio(day.streetFill, day.urban), greaterThan(1.50));
+      expect(contrastRatio(day.minorFill, day.urban), greaterThan(1.28));
+      expect(
+        contrastRatio(day.buildingEnterable, day.buildingStandard),
+        greaterThan(1.75),
+      );
+      // Subtle matte roof-vs-wall shading (avoid harsh plastic specular jump)
+      expect(
+        contrastRatio(day.buildingStandardRoof, day.buildingStandard),
+        inInclusiveRange(1.12, 1.35),
+      );
+
+      // Night matte contrast & monotonic hierarchy guards (crisp silver-slate roads off #1B2136 blocks)
       const night = Gta6MapPalette.night;
       expect(
+        night.urban.computeLuminance(),
+        greaterThan(night.land.computeLuminance()),
+      );
+      expect(
         night.highwayFill.computeLuminance(),
-        greaterThan(night.land.computeLuminance() * 8.0),
+        greaterThan(night.mainFill.computeLuminance()),
+      );
+      expect(
+        night.mainFill.computeLuminance(),
+        greaterThan(night.streetFill.computeLuminance()),
       );
       expect(
         night.streetFill.computeLuminance(),
-        greaterThan(night.land.computeLuminance() * 5.0),
+        greaterThan(night.minorFill.computeLuminance()),
+      );
+      expect(contrastRatio(night.highwayFill, night.urban), greaterThan(5.0));
+      expect(contrastRatio(night.mainFill, night.urban), greaterThan(4.0));
+      expect(contrastRatio(night.streetFill, night.urban), greaterThan(3.2));
+      expect(contrastRatio(night.minorFill, night.urban), greaterThan(2.0));
+      expect(
+        contrastRatio(night.buildingEnterable, night.buildingStandard),
+        greaterThan(2.1),
       );
       expect(
-        night.buildingEnterableHighlight.computeLuminance(),
-        greaterThan(night.buildingStandard.computeLuminance() * 2.5),
+        contrastRatio(night.buildingEnterableRoof, night.buildingStandardRoof),
+        greaterThan(2.5),
+      );
+      expect(
+        contrastRatio(night.buildingStandardRoof, night.buildingStandard),
+        inInclusiveRange(1.15, 1.38),
       );
     });
   });

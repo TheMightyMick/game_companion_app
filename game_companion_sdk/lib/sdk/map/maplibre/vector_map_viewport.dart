@@ -124,7 +124,7 @@ class VectorMapSurfaceRequest {
 
   double get initialZoom => mapConfig.vectorInitialZoom ?? 13.8;
 
-  double get minZoom => mapConfig.vectorMinZoom ?? 9.6;
+  double get minZoom => mapConfig.vectorMinZoom ?? 9.2;
 
   double get maxZoom => mapConfig.vectorMaxZoom ?? 18.5;
 

@@ -159,7 +159,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     VectorMapCameraState camera,
     GameMapConfig? mapConfig,
   ) {
-    final minZoom = mapConfig?.vectorMinZoom ?? 9.6;
+    final minZoom = mapConfig?.vectorMinZoom ?? 9.2;
     final maxZoom = mapConfig?.vectorMaxZoom ?? 18.5;
     final prevZoom =
         _vectorZoomByGame[gameId] ?? mapConfig?.vectorInitialZoom ?? 13.8;
@@ -214,7 +214,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
   }
 
   double _resolveVectorTargetZoom(double requestedZoom, GameMapConfig? config) {
-    final minZoom = config?.vectorMinZoom ?? 9.6;
+    final minZoom = config?.vectorMinZoom ?? 9.2;
     final maxZoom = config?.vectorMaxZoom ?? 18.5;
     // Map legacy CrsSimple zoom values (0..7) into the vector zoom range so
     // Search-to-Map and Find Next Closest jumps frame buildings cleanly.
@@ -493,7 +493,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     final currentVectorBearing = _vectorBearingByGame[currentGameId] ?? 0.0;
     final show3dCompass =
         isMapLibreEngine && is3dMode && currentVectorBearing.abs() > 1.5;
-    final vectorMinZoom = mapConfig?.vectorMinZoom ?? 9.6;
+    final vectorMinZoom = mapConfig?.vectorMinZoom ?? 9.2;
     final vectorMaxZoom = mapConfig?.vectorMaxZoom ?? 18.5;
     final isCompactHighZoom = isMapLibreEngine
         ? currentVectorZoom >= _kVectorCompactMarkerZoomThreshold

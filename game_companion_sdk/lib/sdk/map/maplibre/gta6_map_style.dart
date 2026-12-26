@@ -31,15 +31,11 @@ abstract final class Gta6StyleIds {
   static const String railBed = 'gta6_rail_bed';
   static const String railTies = 'gta6_rail_ties';
 
-  // Road hierarchy: minor -> street -> main -> highway
+  // Road hierarchy: minor -> street -> main -> highway (flat, matte, borderless ribbons)
   static const String roadMinorFill = 'gta6_road_minor_fill';
-  static const String roadStreetCasing = 'gta6_road_street_casing';
   static const String roadStreetFill = 'gta6_road_street_fill';
-  static const String roadMainCasing = 'gta6_road_main_casing';
   static const String roadMainFill = 'gta6_road_main_fill';
-  static const String roadHighwayCasing = 'gta6_road_highway_casing';
   static const String roadHighwayFill = 'gta6_road_highway_fill';
-  static const String roadHighwayCenterline = 'gta6_road_highway_centerline';
 
   // 2D flat building footprints (active when is3d == false: zero edge lean)
   static const String buildings2dFill = 'gta6_buildings_2d_fill';
@@ -84,12 +80,8 @@ class Gta6MapPalette {
   final Color railBed;
   final Color railTies;
 
-  final Color highwayCasing;
   final Color highwayFill;
-  final Color highwayCenterline;
-  final Color mainCasing;
   final Color mainFill;
-  final Color streetCasing;
   final Color streetFill;
   final Color minorFill;
 
@@ -130,12 +122,8 @@ class Gta6MapPalette {
     required this.pavedOutline,
     required this.railBed,
     required this.railTies,
-    required this.highwayCasing,
     required this.highwayFill,
-    required this.highwayCenterline,
-    required this.mainCasing,
     required this.mainFill,
-    required this.streetCasing,
     required this.streetFill,
     required this.minorFill,
     required this.buildingStandard,
@@ -162,100 +150,96 @@ class Gta6MapPalette {
     required this.horizonColor,
   });
 
-  /// Crisp turquoise ocean + bright shallow shelf, warm sand & verdant parks,
-  /// warm cream multi-lane highways, light grey urban terrain/streets, muted
-  /// slate standard buildings, and unmistakable dark slate-blue enterables.
+  /// Authentic matte in-game GTA 6 Day palette: turquoise ocean (`#2D94B4`) +
+  /// coastal shelf (`#3CA6C4`), cool mid-grey urban ground (`#A6AEB7`), calm
+  /// natural parks (`#7CA37B`), warm coastal sand (`#DDD0A8`), desaturated
+  /// matte champagne-cream highways (`#E5DBB8`), clean light-grey streets
+  /// (`#D8DDE3`), muted slate-blue buildings (`#8694A8`), and distinct dark
+  /// slate-blue enterable highlights (`#466796`).
   static const Gta6MapPalette day = Gta6MapPalette(
-    ocean: Color(0xFF2B97B5),
-    shallowWater: Color(0xFF47BCD8),
-    land: Color(0xFFDCE0D9),
-    coastline: Color(0xFF1F7B96),
-    urban: Color(0xFFD1D6DC),
-    beach: Color(0xFFEBE1BF),
-    park: Color(0xFFA2CD96),
-    paved: Color(0xFFBCC4CE),
-    pavedOutline: Color(0xFF838F9F),
-    railBed: Color(0xFF7A8390),
-    railTies: Color(0xFFDCE1E7),
-    highwayCasing: Color(0xFFC1A368),
-    highwayFill: Color(0xFFF7E2B5),
-    highwayCenterline: Color(0xFFD6B778),
-    mainCasing: Color(0xFFB4BDC7),
-    mainFill: Color(0xFFF6F8FA),
-    streetCasing: Color(0xFFBEC6CF),
-    streetFill: Color(0xFFEAEFF4),
-    minorFill: Color(0xFFD8DEE5),
-    buildingStandard: Color(0xFF8B99AC),
-    buildingStandardRoof: Color(0xFFAEBACC),
-    buildingStandardOutline: Color(0xFF647285),
-    buildingEnterable: Color(0xFF285684),
-    buildingEnterableRoof: Color(0xFF3E77B0),
-    buildingEnterableOutline: Color(0xFF18385A),
-    buildingEnterableHighlight: Color(0xFF4886C4),
-    mastFill: Color(0xFF707D8F),
-    mastRoof: Color(0xFFCFD8E2),
-    overviewLabelText: Color(0xFFFFFFFF),
-    overviewLabelHalo: Color(0xFF10202E),
-    cityLabelText: Color(0xFFF8FAFC),
-    cityLabelHalo: Color(0xFF132230),
-    neighborhoodLabelText: Color(0xFFF1F5F9),
-    neighborhoodLabelHalo: Color(0xFF18293A),
-    waterLabelText: Color(0xFFC5F2FF),
-    waterLabelHalo: Color(0xFF144B63),
-    lightColor: Color(0xFFFFF8EC),
-    lightPosition: <num>[1.35, 205, 32],
-    lightIntensity: 0.46,
-    skyColor: Color(0xFF6BC0DF),
-    horizonColor: Color(0xFFD5EFF8),
+    ocean: Color(0xFF2D94B4),
+    shallowWater: Color(0xFF3CA6C4),
+    land: Color(0xFFB2BAC1),
+    coastline: Color(0xFF247A96),
+    urban: Color(0xFFA6AEB7),
+    beach: Color(0xFFD9CCA2),
+    park: Color(0xFF7CA37B),
+    paved: Color(0xFF97A0AC),
+    pavedOutline: Color(0xFF788391),
+    railBed: Color(0xFF76808C),
+    railTies: Color(0xFFA6AFB9),
+    highwayFill: Color(0xFFECE2BE),
+    mainFill: Color(0xFFD9DFE6),
+    streetFill: Color(0xFFD2D8DF),
+    minorFill: Color(0xFFC0C7D0),
+    buildingStandard: Color(0xFF8694A8),
+    buildingStandardRoof: Color(0xFF98A6BA),
+    buildingStandardOutline: Color(0xFF6D7B8F),
+    buildingEnterable: Color(0xFF466796),
+    buildingEnterableRoof: Color(0xFF567BB0),
+    buildingEnterableOutline: Color(0xFF2E4B75),
+    buildingEnterableHighlight: Color(0xFF638AC2),
+    mastFill: Color(0xFF758294),
+    mastRoof: Color(0xFFB5C0CE),
+    overviewLabelText: Color(0xFFFDFEFF),
+    overviewLabelHalo: Color(0xFF142433),
+    cityLabelText: Color(0xFFF7FAFC),
+    cityLabelHalo: Color(0xFF162736),
+    neighborhoodLabelText: Color(0xFFEDF2F7),
+    neighborhoodLabelHalo: Color(0xFF1A2B3B),
+    waterLabelText: Color(0xFFBBEBF9),
+    waterLabelHalo: Color(0xFF1A566E),
+    lightColor: Color(0xFFFAF6EE),
+    lightPosition: <num>[1.3, 210, 38],
+    lightIntensity: 0.36,
+    skyColor: Color(0xFF6BBBD8),
+    horizonColor: Color(0xFFCDE9F4),
   );
 
-  /// Deep navy land (`#161A2C`), rich indigo ocean (`#2E356B`) & luminous
-  /// coastal shallows (`#3A4485`), high-contrast silver-slate highways
-  /// (`#7D8498`) and streets (`#60687E`), muted slate standard buildings
-  /// (`#384154`), and unmistakable steel-blue enterable buildings (`#3A669E` /
-  /// `#5A93D6`).
+  /// Authentic matte in-game GTA 6 Night palette: deep midnight-navy urban
+  /// blocks (`#1A1F33`), rich indigo ocean (`#32396E`) & coastal shallows
+  /// (`#3D4580`), crisp silver-grey highways (`#8E96AA`) and arterials/streets
+  /// (`#7C849A` / `#6B7389`), deep muted slate buildings (`#354054`), and
+  /// unmistakable luminous steel-blue enterable highlights (`#4478B8` /
+  /// `#5F9BE0`).
   static const Gta6MapPalette night = Gta6MapPalette(
-    ocean: Color(0xFF2E356B),
-    shallowWater: Color(0xFF3A4485),
-    land: Color(0xFF161A2C),
-    coastline: Color(0xFF46529A),
-    urban: Color(0xFF1B2036),
-    beach: Color(0xFF232945),
-    park: Color(0xFF162839),
-    paved: Color(0xFF28304B),
-    pavedOutline: Color(0xFF4B577D),
-    railBed: Color(0xFF4B5572),
-    railTies: Color(0xFF1D2338),
-    highwayCasing: Color(0xFF3C4461),
-    highwayFill: Color(0xFF7D8498),
-    highwayCenterline: Color(0xFFAAB2C8),
-    mainCasing: Color(0xFF2E3650),
-    mainFill: Color(0xFF6E768E),
-    streetCasing: Color(0xFF242B42),
-    streetFill: Color(0xFF60687E),
-    minorFill: Color(0xFF464E66),
-    buildingStandard: Color(0xFF384154),
-    buildingStandardRoof: Color(0xFF4E5974),
-    buildingStandardOutline: Color(0xFF232A3A),
-    buildingEnterable: Color(0xFF3A669E),
-    buildingEnterableRoof: Color(0xFF5A93D6),
-    buildingEnterableOutline: Color(0xFF5A93D6),
-    buildingEnterableHighlight: Color(0xFF6CA5E8),
-    mastFill: Color(0xFF4E5B78),
-    mastRoof: Color(0xFF8396B8),
-    overviewLabelText: Color(0xFFF3F6FF),
-    overviewLabelHalo: Color(0xFF0C0F1F),
-    cityLabelText: Color(0xFFE8EFFF),
-    cityLabelHalo: Color(0xFF0D1124),
-    neighborhoodLabelText: Color(0xFFD6E2FF),
-    neighborhoodLabelHalo: Color(0xFF0E1328),
-    waterLabelText: Color(0xFF8FB0F2),
-    waterLabelHalo: Color(0xFF141B3E),
-    lightColor: Color(0xFFC9DEFF),
-    lightPosition: <num>[1.3, 218, 36],
-    lightIntensity: 0.54,
-    skyColor: Color(0xFF131836),
-    horizonColor: Color(0xFF2B3466),
+    ocean: Color(0xFF32396E),
+    shallowWater: Color(0xFF3D4580),
+    land: Color(0xFF14192B),
+    coastline: Color(0xFF4C5699),
+    urban: Color(0xFF1B2136),
+    beach: Color(0xFF252C47),
+    park: Color(0xFF1A2C3B),
+    paved: Color(0xFF252C46),
+    pavedOutline: Color(0xFF434D73),
+    railBed: Color(0xFF4B5470),
+    railTies: Color(0xFF2A314A),
+    highwayFill: Color(0xFF8E96AA),
+    mainFill: Color(0xFF7C849A),
+    streetFill: Color(0xFF6B7389),
+    minorFill: Color(0xFF4E566B),
+    buildingStandard: Color(0xFF354054),
+    buildingStandardRoof: Color(0xFF435068),
+    buildingStandardOutline: Color(0xFF252E3F),
+    buildingEnterable: Color(0xFF4478B8),
+    buildingEnterableRoof: Color(0xFF5F9BE0),
+    buildingEnterableOutline: Color(0xFF5F9BE0),
+    buildingEnterableHighlight: Color(0xFF74AFF0),
+    mastFill: Color(0xFF4C5873),
+    mastRoof: Color(0xFF7A8AA8),
+    overviewLabelText: Color(0xFFF2F5FF),
+    overviewLabelHalo: Color(0xFF0E1224),
+    cityLabelText: Color(0xFFE7EEFF),
+    cityLabelHalo: Color(0xFF0F1326),
+    neighborhoodLabelText: Color(0xFFD6E1FA),
+    neighborhoodLabelHalo: Color(0xFF11162B),
+    waterLabelText: Color(0xFF8AA6DE),
+    waterLabelHalo: Color(0xFF1A214A),
+    lightColor: Color(0xFFC4DAFF),
+    lightPosition: <num>[1.3, 218, 40],
+    lightIntensity: 0.42,
+    skyColor: Color(0xFF161B38),
+    horizonColor: Color(0xFF2D3668),
   );
 
   static Gta6MapPalette forTheme(Gta6MapTheme theme) {
@@ -478,12 +462,12 @@ class Gta6MapStyleBuilder {
               'interpolate',
               <Object?>['linear'],
               <Object?>['zoom'],
-              9.5,
-              0.8,
+              9.2,
+              0.7,
               15.0,
-              1.9,
+              1.4,
             ],
-            'line-opacity': 0.52,
+            'line-opacity': 0.42,
           },
         ),
         // 4. Urban zones, Sand beaches, Parks & VCIA Paved Runways/Aprons
@@ -563,121 +547,125 @@ class Gta6MapStyleBuilder {
             'line-opacity': 0.85,
           },
         ),
-        // 5. Railways (302 polylines: bed + dashed crosstie track detailing)
+        // 5. Railways (302 polylines: understated matte steel track, never distracting)
         layerBase(
           id: Gta6StyleIds.railBed,
           type: 'line',
           sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 11.4,
+          minZoom: 11.8,
           filter: const <Object?>[
             '==',
             <Object?>['get', 'class'],
             'rail',
           ],
           layout: const <String, Object?>{
-            'line-cap': 'round',
+            'line-cap': 'butt',
             'line-join': 'round',
           },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.railBed),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.5],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              11.4,
-              1.0,
+              11.8,
+              0.65,
               15.0,
-              2.8,
-              18.0,
-              5.0,
+              1.8,
+              18.5,
+              3.6,
             ],
-            'line-opacity': 0.85,
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              11.8,
+              0.0,
+              12.4,
+              0.62,
+            ],
           },
         ),
         layerBase(
           id: Gta6StyleIds.railTies,
           type: 'line',
           sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 12.2,
+          minZoom: 13.4,
           filter: const <Object?>[
             '==',
             <Object?>['get', 'class'],
             'rail',
           ],
+          layout: const <String, Object?>{
+            'line-cap': 'butt',
+            'line-join': 'round',
+          },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.railTies),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.5],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              12.2,
-              0.7,
-              15.0,
+              13.4,
+              0.5,
+              16.0,
+              1.0,
+              18.5,
               1.6,
-              18.0,
-              2.8,
             ],
-            'line-dasharray': const <num>[2.2, 2.2],
-            'line-opacity': 0.9,
+            'line-dasharray': const <num>[1.6, 3.2],
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              13.4,
+              0.0,
+              14.2,
+              0.48,
+            ],
           },
         ),
-        // 6. Road Hierarchy (minor -> street -> main -> highway, round joins/caps)
+        // 6. Road Hierarchy (minor -> street -> main -> highway):
+        // Flat, matte, borderless ribbons with `line-cap: butt`, `line-join: round`,
+        // and base-2 exponential zoom widths so interchanges and ramps join cleanly
+        // with zero casing overlaps or rounded-cap bulges.
         layerBase(
           id: Gta6StyleIds.roadMinorFill,
           type: 'line',
           sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 12.6,
+          minZoom: 13.2,
           filter: const <Object?>[
             'all',
             <Object?>['==', <Object?>['get', 'class'], 'road'],
             <Object?>['==', <Object?>['get', 'road_type'], 'minor'],
           ],
           layout: const <String, Object?>{
-            'line-cap': 'round',
+            'line-cap': 'butt',
             'line-join': 'round',
           },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.minorFill),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.6],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              12.6,
-              0.7,
-              15.0,
-              2.4,
-              18.0,
-              6.0,
+              13.2,
+              0.45,
+              15.2,
+              1.6,
+              17.2,
+              4.4,
+              18.5,
+              8.0,
             ],
-            'line-opacity': 0.85,
-          },
-        ),
-        layerBase(
-          id: Gta6StyleIds.roadStreetCasing,
-          type: 'line',
-          sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 12.0,
-          filter: const <Object?>[
-            'all',
-            <Object?>['==', <Object?>['get', 'class'], 'road'],
-            <Object?>['==', <Object?>['get', 'road_type'], 'street'],
-          ],
-          layout: const <String, Object?>{
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: <String, Object?>{
-            'line-color': Gta6MapPalette.hex(p.streetCasing),
-            'line-width': const <Object?>[
+            'line-opacity': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.6],
+              <Object?>['linear'],
               <Object?>['zoom'],
-              12.0,
-              1.2,
-              15.0,
-              4.6,
-              18.0,
-              12.5,
+              13.2,
+              0.0,
+              13.8,
+              0.92,
             ],
           },
         ),
@@ -685,57 +673,39 @@ class Gta6MapStyleBuilder {
           id: Gta6StyleIds.roadStreetFill,
           type: 'line',
           sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 12.0,
+          minZoom: 12.2,
           filter: const <Object?>[
             'all',
             <Object?>['==', <Object?>['get', 'class'], 'road'],
             <Object?>['==', <Object?>['get', 'road_type'], 'street'],
           ],
           layout: const <String, Object?>{
-            'line-cap': 'round',
+            'line-cap': 'butt',
             'line-join': 'round',
           },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.streetFill),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.6],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              12.0,
-              0.75,
-              15.0,
-              3.2,
-              18.0,
-              10.0,
-            ],
-          },
-        ),
-        layerBase(
-          id: Gta6StyleIds.roadMainCasing,
-          type: 'line',
-          sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 10.8,
-          filter: const <Object?>[
-            'all',
-            <Object?>['==', <Object?>['get', 'class'], 'road'],
-            <Object?>['==', <Object?>['get', 'road_type'], 'main'],
-          ],
-          layout: const <String, Object?>{
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: <String, Object?>{
-            'line-color': Gta6MapPalette.hex(p.mainCasing),
-            'line-width': const <Object?>[
-              'interpolate',
-              <Object?>['exponential', 1.6],
-              <Object?>['zoom'],
-              10.8,
-              1.5,
+              12.2,
+              0.55,
+              14.2,
+              2.0,
+              16.2,
+              5.8,
+              18.5,
               14.0,
-              5.4,
-              18.0,
-              16.5,
+            ],
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              12.2,
+              0.0,
+              12.8,
+              1.0,
             ],
           },
         ),
@@ -743,56 +713,39 @@ class Gta6MapStyleBuilder {
           id: Gta6StyleIds.roadMainFill,
           type: 'line',
           sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 10.8,
+          minZoom: 11.4,
           filter: const <Object?>[
             'all',
             <Object?>['==', <Object?>['get', 'class'], 'road'],
             <Object?>['==', <Object?>['get', 'road_type'], 'main'],
           ],
           layout: const <String, Object?>{
-            'line-cap': 'round',
+            'line-cap': 'butt',
             'line-join': 'round',
           },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.mainFill),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.6],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              10.8,
-              0.95,
-              14.0,
-              3.8,
-              18.0,
+              11.4,
+              0.65,
               13.5,
-            ],
-          },
-        ),
-        layerBase(
-          id: Gta6StyleIds.roadHighwayCasing,
-          type: 'line',
-          sourceId: Gta6StyleIds.baseSourceId,
-          filter: const <Object?>[
-            'all',
-            <Object?>['==', <Object?>['get', 'class'], 'road'],
-            <Object?>['==', <Object?>['get', 'road_type'], 'highway'],
-          ],
-          layout: const <String, Object?>{
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: <String, Object?>{
-            'line-color': Gta6MapPalette.hex(p.highwayCasing),
-            'line-width': const <Object?>[
-              'interpolate',
-              <Object?>['exponential', 1.6],
-              <Object?>['zoom'],
-              9.5,
               2.0,
-              13.0,
-              6.2,
-              17.5,
-              20.0,
+              15.5,
+              5.4,
+              18.5,
+              19.5,
+            ],
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              11.4,
+              0.0,
+              12.0,
+              1.0,
             ],
           },
         ),
@@ -806,50 +759,26 @@ class Gta6MapStyleBuilder {
             <Object?>['==', <Object?>['get', 'road_type'], 'highway'],
           ],
           layout: const <String, Object?>{
-            'line-cap': 'round',
+            'line-cap': 'butt',
             'line-join': 'round',
           },
           paint: <String, Object?>{
             'line-color': Gta6MapPalette.hex(p.highwayFill),
             'line-width': const <Object?>[
               'interpolate',
-              <Object?>['exponential', 1.6],
+              <Object?>['exponential', 2],
               <Object?>['zoom'],
-              9.5,
-              1.2,
-              13.0,
-              4.4,
-              17.5,
-              16.5,
+              9.2,
+              0.75,
+              12.0,
+              2.0,
+              14.0,
+              4.6,
+              16.0,
+              11.0,
+              18.5,
+              27.0,
             ],
-          },
-        ),
-        layerBase(
-          id: Gta6StyleIds.roadHighwayCenterline,
-          type: 'line',
-          sourceId: Gta6StyleIds.baseSourceId,
-          minZoom: 13.4,
-          filter: const <Object?>[
-            'all',
-            <Object?>['==', <Object?>['get', 'class'], 'road'],
-            <Object?>['==', <Object?>['get', 'road_type'], 'highway'],
-          ],
-          layout: const <String, Object?>{
-            'line-cap': 'round',
-            'line-join': 'round',
-          },
-          paint: <String, Object?>{
-            'line-color': Gta6MapPalette.hex(p.highwayCenterline),
-            'line-width': const <Object?>[
-              'interpolate',
-              <Object?>['linear'],
-              <Object?>['zoom'],
-              13.4,
-              0.6,
-              17.5,
-              1.6,
-            ],
-            'line-dasharray': const <num>[3, 3],
           },
         ),
         // 7A. True Flat 2D Buildings (sorted by min_height so stepped towers stack cleanly)
@@ -884,7 +813,7 @@ class Gta6MapStyleBuilder {
           id: Gta6StyleIds.buildings2dOutline,
           type: 'line',
           sourceId: Gta6StyleIds.buildingsSourceId,
-          minZoom: 12.4,
+          minZoom: 13.0,
           visible: !is3d,
           filter: const <Object?>[
             '!=',
@@ -897,12 +826,22 @@ class Gta6MapStyleBuilder {
               'interpolate',
               <Object?>['linear'],
               <Object?>['zoom'],
-              12.4,
+              13.0,
               0.45,
-              16.5,
-              1.25,
+              15.5,
+              0.8,
+              18.5,
+              1.0,
             ],
-            'line-opacity': 0.82,
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              13.0,
+              0.0,
+              13.8,
+              0.58,
+            ],
           },
         ),
         layerBase(
@@ -923,11 +862,21 @@ class Gta6MapStyleBuilder {
               <Object?>['linear'],
               <Object?>['zoom'],
               11.8,
-              1.1,
-              16.5,
-              2.4,
+              0.8,
+              15.5,
+              1.35,
+              18.5,
+              1.65,
             ],
-            'line-opacity': 0.96,
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              11.8,
+              0.0,
+              12.4,
+              0.88,
+            ],
           },
         ),
         // 7B. True 3D Extruded Buildings (zoom-culled LOD for 60 FPS)
@@ -935,7 +884,7 @@ class Gta6MapStyleBuilder {
           id: Gta6StyleIds.buildings3dBaseOutline,
           type: 'line',
           sourceId: Gta6StyleIds.buildingsSourceId,
-          minZoom: 12.0,
+          minZoom: 12.4,
           visible: is3d,
           filter: const <Object?>[
             '==',
@@ -952,10 +901,18 @@ class Gta6MapStyleBuilder {
             'line-width': const <Object?>[
               'case',
               <Object?>['==', <Object?>['get', 'enterable'], true],
-              2.4,
-              1.0,
+              1.45,
+              0.75,
             ],
-            'line-opacity': 0.88,
+            'line-opacity': const <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              12.4,
+              0.0,
+              13.0,
+              0.65,
+            ],
           },
         ),
         layerBase(
@@ -1043,8 +1000,8 @@ class Gta6MapStyleBuilder {
           id: Gta6StyleIds.overviewLabels,
           type: 'symbol',
           sourceId: Gta6StyleIds.labelsSourceId,
-          minZoom: 9.4,
-          maxZoom: 13.5,
+          minZoom: 9.0,
+          maxZoom: 13.4,
           filter: const <Object?>[
             '==',
             <Object?>['get', 'tier'],
@@ -1058,30 +1015,31 @@ class Gta6MapStyleBuilder {
               'interpolate',
               <Object?>['linear'],
               <Object?>['zoom'],
-              9.6,
-              11.0,
+              9.2,
+              10.2,
               12.2,
-              15.0,
+              13.8,
             ],
             'text-transform': 'uppercase',
-            'text-letter-spacing': 0.14,
-            'text-max-width': 9,
-            'text-padding': 10,
+            'text-letter-spacing': 0.09,
+            'text-justify': 'center',
+            'text-max-width': 6.5,
+            'text-padding': 14,
             'text-allow-overlap': false,
             'text-ignore-placement': false,
           },
           paint: <String, Object?>{
             'text-color': labelColorJson(p.overviewLabelText),
             'text-halo-color': labelHaloJson(p.overviewLabelHalo),
-            'text-halo-width': 2.0,
-            'text-halo-blur': 0.6,
+            'text-halo-width': 1.8,
+            'text-halo-blur': 0.55,
             'text-opacity': const <Object?>[
               'interpolate',
               <Object?>['linear'],
               <Object?>['zoom'],
               12.6,
               1.0,
-              13.4,
+              13.3,
               0.0,
             ],
           },
@@ -1353,21 +1311,12 @@ class Gta6MapStyleBuilder {
 
       style.layers.get<LineStyleLayer>(Gta6StyleIds.roadMinorFill)?.color =
           Literal<Color>(p.minorFill);
-      style.layers.get<LineStyleLayer>(Gta6StyleIds.roadStreetCasing)?.color =
-          Literal<Color>(p.streetCasing);
       style.layers.get<LineStyleLayer>(Gta6StyleIds.roadStreetFill)?.color =
           Literal<Color>(p.streetFill);
-      style.layers.get<LineStyleLayer>(Gta6StyleIds.roadMainCasing)?.color =
-          Literal<Color>(p.mainCasing);
       style.layers.get<LineStyleLayer>(Gta6StyleIds.roadMainFill)?.color =
           Literal<Color>(p.mainFill);
-      style.layers.get<LineStyleLayer>(Gta6StyleIds.roadHighwayCasing)?.color =
-          Literal<Color>(p.highwayCasing);
       style.layers.get<LineStyleLayer>(Gta6StyleIds.roadHighwayFill)?.color =
           Literal<Color>(p.highwayFill);
-      style.layers
-          .get<LineStyleLayer>(Gta6StyleIds.roadHighwayCenterline)
-          ?.color = Literal<Color>(p.highwayCenterline);
 
       // True flat 2D footprints vs. 3D extrusions
       final b2dFill =
