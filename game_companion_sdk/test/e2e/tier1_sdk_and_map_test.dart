@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_companion_sdk/sdk/map/maplibre/vector_map_providers.dart';
+import 'package:game_companion_sdk/sdk/models/game_manifest.dart';
 import 'package:game_companion_sdk/sdk/registry/game_registry.dart';
 
 import 'helpers/e2e_harness.dart';
@@ -149,9 +151,12 @@ void main() {
 
   group('[F2] Manifest-Driven Map Display, Bounds, Layers & Calibration', () {
     testWidgets(
-      '[F2] MapTab renders FlutterMap with offline fallback for default gta6',
+      '[F2] MapTab renders FlutterMap with offline fallback when MapEngine.flutterMap is selected for gta6',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(tester);
+        container.read(mapEngineOverrideProvider.notifier).state =
+            MapEngine.flutterMap;
+        await pumpFrames(tester, count: 6);
 
         expect(
           find.byWidgetPredicate(
@@ -167,9 +172,12 @@ void main() {
     );
 
     testWidgets(
-      '[F2] Map layer switcher opens Map Style sheet, lists Leonida Day as active layer for gta6',
+      '[F2] Map layer switcher opens Map Style sheet, lists Leonida Day as active layer for gta6 fallback',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(tester);
+        container.read(mapEngineOverrideProvider.notifier).state =
+            MapEngine.flutterMap;
+        await pumpFrames(tester, count: 6);
 
         await tester.tap(find.byTooltip('Switch Map Layer'));
         await pumpFrames(tester, count: 8);
@@ -195,7 +203,10 @@ void main() {
     testWidgets(
       '[F2] MapTab supports pan gestures within manifest bounds without rendering errors',
       (WidgetTester tester) async {
-        await pumpCompanionApp(tester);
+        final container = await pumpCompanionApp(tester);
+        container.read(mapEngineOverrideProvider.notifier).state =
+            MapEngine.flutterMap;
+        await pumpFrames(tester, count: 6);
 
         final mapFinder = find.byWidgetPredicate(
           (w) => w.runtimeType.toString() == 'FlutterMap',
@@ -213,18 +224,15 @@ void main() {
     );
 
     testWidgets(
-      '[F2] Switching from gta6 to gtav updates MapTab layer switcher and projection cleanly',
+      '[F2] Switching from gta6 to gtav updates MapTab engine, layer switcher and projection cleanly',
       (WidgetTester tester) async {
         await pumpCompanionApp(tester);
 
-        // Verify GTA VI exposes 'Leonida Day' rather than GTAV's 'Atlas'.
-        await tester.tap(find.byTooltip('Switch Map Layer'));
-        await pumpFrames(tester, count: 8);
-        expect(find.text('Leonida Day'), findsOneWidget);
-        expect(find.text('Atlas'), findsNothing);
-        await closeTopModal(tester);
+        // GTA VI defaults to MapLibre vector mode with Day/Night & 3D HUD.
+        expect(find.byKey(const Key('map_day_night_toggle_button')), findsOneWidget);
+        expect(find.byKey(const Key('map_3d_toggle_button')), findsOneWidget);
 
-        // Switch to GTAV and verify layer list & coordinate projection update.
+        // Switch to GTAV and verify FlutterMap, layer list & coordinate projection update.
         await switchGameInDrawer(tester, 'gtav');
         await pumpFrames(tester, count: 10);
 

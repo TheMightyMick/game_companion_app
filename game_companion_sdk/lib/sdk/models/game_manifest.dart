@@ -1,5 +1,14 @@
 enum GameStatus { active, comingSoon }
 
+/// Rendering engine used by [GameMapConfig].
+enum MapEngine {
+  /// Classic raster tile engine backed by `flutter_map` (default, used by GTA V).
+  flutterMap,
+
+  /// GPU-accelerated vector & 3D extrusion engine backed by `maplibre`.
+  mapLibre,
+}
+
 class MapCalibration {
   final double mapSize;
   final double? mapHeight;
@@ -55,6 +64,7 @@ class MapLayerConfig {
 }
 
 class GameMapConfig {
+  final MapEngine engine;
   final MapCalibration calibration;
   final String fallbackAsset;
   final String? baseMapAsset;
@@ -65,10 +75,19 @@ class GameMapConfig {
   final double? initialCenterX;
   final double? initialCenterY;
   final String? attribution;
+  final String? vectorAttribution;
+  final String? labelsDataFile;
+  final String? vectorDataAsset;
+  final double? vectorInitialCenterX;
+  final double? vectorInitialCenterY;
+  final double? vectorInitialZoom;
+  final double? vectorMinZoom;
+  final double? vectorMaxZoom;
   final List<MapLayerConfig> layers;
   final String defaultLayerId;
 
   const GameMapConfig({
+    this.engine = MapEngine.flutterMap,
     required this.calibration,
     this.fallbackAsset = 'assets/maps/fallback_tile.png',
     this.baseMapAsset,
@@ -79,6 +98,14 @@ class GameMapConfig {
     this.initialCenterX,
     this.initialCenterY,
     this.attribution,
+    this.vectorAttribution,
+    this.labelsDataFile,
+    this.vectorDataAsset,
+    this.vectorInitialCenterX,
+    this.vectorInitialCenterY,
+    this.vectorInitialZoom,
+    this.vectorMinZoom,
+    this.vectorMaxZoom,
     this.layers = const [],
     this.defaultLayerId = 'road',
   });
@@ -91,6 +118,9 @@ class GameMapConfig {
 
   bool get hasInitialCenter =>
       initialCenterX != null && initialCenterY != null;
+
+  bool get hasVectorInitialCenter =>
+      vectorInitialCenterX != null && vectorInitialCenterY != null;
 
   MapLayerConfig? layerById(String id) {
     for (final layer in layers) {

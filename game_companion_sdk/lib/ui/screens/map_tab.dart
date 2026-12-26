@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -7,10 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../games/gtav/fixtures.dart';
 import '../../sdk/map/coords_helper.dart';
+import '../../sdk/map/game_coordinate_projection.dart';
 import '../../sdk/map/game_map.dart';
+import '../../sdk/map/map_label_provider.dart';
+import '../../sdk/map/maplibre/gta6_map_style.dart';
+import '../../sdk/map/maplibre/vector_map_providers.dart';
+import '../../sdk/map/maplibre/vector_map_viewport.dart';
 import '../../sdk/models/custom_pin.dart';
 import '../../sdk/models/game_manifest.dart';
 import '../../sdk/models/map_poi.dart';
+import '../../sdk/models/map_region_label.dart';
 import '../../sdk/registry/game_registry.dart';
 import '../../sdk/utils/icon_registry.dart';
 import '../../sdk/models/wiki_item.dart';
@@ -31,9 +38,14 @@ class MapTab extends ConsumerStatefulWidget {
 
 class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateMixin {
   static const double _kGta6CompactMarkerZoomThreshold = 5.5;
+  static const double _kVectorCompactMarkerZoomThreshold = 15.5;
 
   final Map<String, MapController> _mapControllers = {};
+  final Map<String, VectorMapViewportController> _vectorControllers = {};
   final Map<String, double> _currentZoomByGame = {};
+  final Map<String, double> _vectorZoomByGame = {};
+  final Map<String, double> _vectorBearingByGame = {};
+  final Map<String, double> _vectorPitchByGame = {};
   MapController get _mapController => _mapControllers.putIfAbsent(
         ref.read(currentGameIdProvider),
         MapController.new,
@@ -69,6 +81,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
       controller.dispose();
     }
     _mapControllers.clear();
+    _vectorControllers.clear();
     super.dispose();
   }
 
@@ -121,9 +134,16 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     final nextAtMin = zoom <= calibration.minZoom + 1e-6;
     final prevAtMax = prevZoom >= calibration.maxZoom - 1e-6;
     final nextAtMax = zoom >= calibration.maxZoom - 1e-6;
+    final labels = ref.read(mapRegionLabelsProvider).valueOrNull ?? const [];
+    final labelsChanged = labels.any(
+      (label) => label.isVisibleAtZoom(prevZoom) != label.isVisibleAtZoom(zoom),
+    );
 
     if (!mounted) return;
-    if (prevHigh != nextHigh || prevAtMin != nextAtMin || prevAtMax != nextAtMax) {
+    if (prevHigh != nextHigh ||
+        prevAtMin != nextAtMin ||
+        prevAtMax != nextAtMax ||
+        labelsChanged) {
       if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
         setState(() {});
       } else {
@@ -134,8 +154,86 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     }
   }
 
+  void _syncVectorCameraState(
+    String gameId,
+    VectorMapCameraState camera,
+    GameMapConfig? mapConfig,
+  ) {
+    final minZoom = mapConfig?.vectorMinZoom ?? 9.5;
+    final maxZoom = mapConfig?.vectorMaxZoom ?? 18.0;
+    final prevZoom =
+        _vectorZoomByGame[gameId] ?? mapConfig?.vectorInitialZoom ?? 14.0;
+    final prevBearing = _vectorBearingByGame[gameId] ?? 0.0;
+    _vectorZoomByGame[gameId] = camera.zoom;
+    _vectorBearingByGame[gameId] = camera.bearing;
+    _vectorPitchByGame[gameId] = camera.pitch;
+
+    final prevHigh = prevZoom >= _kVectorCompactMarkerZoomThreshold;
+    final nextHigh = camera.zoom >= _kVectorCompactMarkerZoomThreshold;
+    final prevAtMin = prevZoom <= minZoom + 1e-6;
+    final nextAtMin = camera.zoom <= minZoom + 1e-6;
+    final prevAtMax = prevZoom >= maxZoom - 1e-6;
+    final nextAtMax = camera.zoom >= maxZoom - 1e-6;
+    final prevRotated = prevBearing.abs() > 1.5;
+    final nextRotated = camera.bearing.abs() > 1.5;
+    final bearingVisiblyChanged =
+        nextRotated && (camera.bearing - prevBearing).abs() >= 2.0;
+
+    if (!mounted) return;
+    if (prevHigh != nextHigh ||
+        prevAtMin != nextAtMin ||
+        prevAtMax != nextAtMax ||
+        prevRotated != nextRotated ||
+        bearingVisiblyChanged) {
+      if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+        setState(() {});
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+  }
+
+  void _syncVectorZoomState(
+    String gameId,
+    double zoom,
+    GameMapConfig? mapConfig,
+  ) {
+    _syncVectorCameraState(
+      gameId,
+      VectorMapCameraState(
+        gameX: 0,
+        gameY: 0,
+        zoom: zoom,
+        bearing: _vectorBearingByGame[gameId] ?? 0.0,
+        pitch: _vectorPitchByGame[gameId] ?? 0.0,
+      ),
+      mapConfig,
+    );
+  }
+
+  double _resolveVectorTargetZoom(double requestedZoom, GameMapConfig? config) {
+    final minZoom = config?.vectorMinZoom ?? 9.5;
+    final maxZoom = config?.vectorMaxZoom ?? 18.0;
+    // Map legacy CrsSimple zoom values (0..7) into the vector zoom range so
+    // Search-to-Map and Find Next Closest jumps frame buildings cleanly.
+    final mapped = requestedZoom <= 7.5
+        ? minZoom + ((requestedZoom.clamp(0.0, 7.0) / 7.0) * (16.5 - minZoom))
+        : requestedZoom;
+    return mapped.clamp(minZoom, maxZoom).toDouble();
+  }
+
   void _zoomBy(double delta, MapCalibration calibration, String gameId) {
     _cancelShake();
+    final engine = ref.read(effectiveMapEngineProvider);
+    if (engine == MapEngine.mapLibre) {
+      final controller = _vectorControllers[gameId];
+      if (controller != null) {
+        unawaited(controller.zoomBy(delta));
+      }
+      return;
+    }
     try {
       final camera = _mapController.camera;
       final targetZoom = calibration.clampZoom(camera.zoom + delta);
@@ -147,13 +245,61 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     }
   }
 
+  void _moveCameraToGamePoint({
+    required double gameX,
+    required double gameY,
+    required double zoom,
+    required MapCalibration calibration,
+    required GameMapConfig? mapConfig,
+    required String gameId,
+  }) {
+    final engine = ref.read(effectiveMapEngineProvider);
+    if (engine == MapEngine.mapLibre) {
+      final targetZoom = _resolveVectorTargetZoom(zoom, mapConfig);
+      final controller = _vectorControllers[gameId];
+      if (controller != null) {
+        unawaited(
+          controller.animateToGameCoords(
+            gameX: gameX,
+            gameY: gameY,
+            zoom: targetZoom,
+          ),
+        );
+      }
+      _syncVectorZoomState(gameId, targetZoom, mapConfig);
+      return;
+    }
+    final clampedZoom = calibration.clampZoom(zoom);
+    final mapPos = inGameToMapCoordsForGame(gameX, gameY, calibration);
+    _mapController.move(mapPos, clampedZoom);
+    _syncZoomState(gameId, clampedZoom, calibration);
+  }
+
   void _handleTargetMapPosition(TargetMapPosition target) {
     final gameId = ref.read(currentGameIdProvider);
     final manifest = ref.read(activeGameManifestProvider);
-    final calibration = manifest?.mapConfig?.calibration ?? kGtavMapCalibration;
-    final clampedZoom = calibration.clampZoom(target.zoom);
-    _mapController.move(target.position, clampedZoom);
-    _syncZoomState(gameId, clampedZoom, calibration);
+    final mapConfig = manifest?.mapConfig;
+    final calibration = mapConfig?.calibration ?? kGtavMapCalibration;
+    final engine = ref.read(effectiveMapEngineProvider);
+    if (engine == MapEngine.mapLibre) {
+      final gameCoords = mapToInGameCoordsForGame(target.position, calibration);
+      final targetZoom = _resolveVectorTargetZoom(target.zoom, mapConfig);
+      final controller = _vectorControllers[gameId];
+      if (controller != null) {
+        unawaited(
+          controller.animateToGameCoords(
+            gameX: gameCoords.gameX,
+            gameY: gameCoords.gameY,
+            zoom: targetZoom,
+          ),
+        );
+      }
+      _syncVectorZoomState(gameId, targetZoom, mapConfig);
+    } else {
+      final clampedZoom = calibration.clampZoom(target.zoom);
+      _mapController.move(target.position, clampedZoom);
+      _syncZoomState(gameId, clampedZoom, calibration);
+    }
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && ref.read(targetMapPositionProvider) != null) {
@@ -281,9 +427,14 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     final manifest = ref.watch(activeGameManifestProvider);
     final mapConfig = manifest?.mapConfig;
     final calibration = mapConfig?.calibration ?? kGtavMapCalibration;
+    final effectiveEngine = ref.watch(effectiveMapEngineProvider);
+    final isMapLibreEngine =
+        effectiveEngine == MapEngine.mapLibre && mapConfig != null;
+    final is3dMode = ref.watch(map3dModeProvider);
     final collectedState = ref.watch(collectionTrackerProvider);
     final filterState = ref.watch(mapFilterProvider);
     final poiAsyncValue = ref.watch(mapPoiProvider);
+    final activeLayerId = ref.watch(activeMapLayerIdProvider);
     final activeLayerConfig = ref.watch(activeMapLayerConfigProvider);
     final activeLayer = ref.watch(activeMapLayerProvider);
     final hideCollected = ref.watch(hideCollectedPinsProvider);
@@ -292,6 +443,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     final completionSummary = ref.watch(mapCompletionSummaryProvider);
     final customPins = ref.watch(customPinsProvider);
     final showCustomPins = ref.watch(showCustomPinsProvider);
+    final regionLabels =
+        ref.watch(mapRegionLabelsProvider).valueOrNull ?? const [];
+    final vectorSurfaceBuilder = ref.watch(vectorMapSurfaceBuilderProvider);
+    final vectorTheme =
+        activeLayerId == 'night' ? Gta6MapTheme.night : Gta6MapTheme.day;
 
     final tileUrlTemplate =
         activeLayerConfig?.urlTemplate ?? activeLayer.urlTemplate;
@@ -332,10 +488,23 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
             : mapCenterForCalibration(calibration));
 
     final currentZoom = _currentZoomByGame[currentGameId] ?? calibration.initialZoom;
-    final isCompactHighZoom =
-        currentGameId == 'gta6' && currentZoom >= _kGta6CompactMarkerZoomThreshold;
-    final atMinZoom = currentZoom <= calibration.minZoom + 1e-6;
-    final atMaxZoom = currentZoom >= calibration.maxZoom - 1e-6;
+    final currentVectorZoom =
+        _vectorZoomByGame[currentGameId] ?? mapConfig?.vectorInitialZoom ?? 14.0;
+    final currentVectorBearing = _vectorBearingByGame[currentGameId] ?? 0.0;
+    final show3dCompass =
+        isMapLibreEngine && is3dMode && currentVectorBearing.abs() > 1.5;
+    final vectorMinZoom = mapConfig?.vectorMinZoom ?? 9.5;
+    final vectorMaxZoom = mapConfig?.vectorMaxZoom ?? 18.0;
+    final isCompactHighZoom = isMapLibreEngine
+        ? currentVectorZoom >= _kVectorCompactMarkerZoomThreshold
+        : (currentGameId == 'gta6' &&
+            currentZoom >= _kGta6CompactMarkerZoomThreshold);
+    final atMinZoom = isMapLibreEngine
+        ? currentVectorZoom <= vectorMinZoom + 1e-6
+        : currentZoom <= calibration.minZoom + 1e-6;
+    final atMaxZoom = isMapLibreEngine
+        ? currentVectorZoom >= vectorMaxZoom - 1e-6
+        : currentZoom >= calibration.maxZoom - 1e-6;
 
     return Scaffold(
       body: poiAsyncValue.when(
@@ -365,6 +534,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
             (a, b) => getMarkerSortPriority(a).compareTo(getMarkerSortPriority(b)),
           );
 
+          final poiVectorItems = <VectorMapMarkerItem>[];
           final poiMarkers = filteredPois.map((poi) {
             final isCollected = collectedState.contains(poi.id);
             final isSelected = selectedPoi?.id == poi.id;
@@ -382,106 +552,119 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                 ? (isSelectedOrHighlighted ? 22.0 : 18.0)
                 : (isSelectedOrHighlighted ? 26.0 : 22.0);
 
+            final markerChild = GestureDetector(
+              key: Key('map_marker_${poi.id}'),
+              onTap: () {
+                _cancelShake();
+                ref.read(selectedPoiProvider.notifier).state = poi;
+                if (ref.read(highlightedPoiProvider)?.id != poi.id) {
+                  ref.read(highlightedPoiProvider.notifier).state = null;
+                }
+                _showPoiDetails(context, ref, poi);
+              },
+              child: Opacity(
+                opacity: isCollected ? 0.35 : 1.0,
+                child: Stack(
+                  alignment: Alignment.topRight,
+                  children: [
+                    Container(
+                      decoration: BoxDecoration(
+                        color: markerColor,
+                        shape: BoxShape.circle,
+                        boxShadow: isSelectedOrHighlighted
+                            ? [
+                                BoxShadow(
+                                  color: markerColor.withValues(alpha: 0.85),
+                                  blurRadius: isHighlighted ? 14 : 12,
+                                  spreadRadius: isHighlighted ? 4 : 3,
+                                ),
+                                BoxShadow(
+                                  color: Colors.white.withValues(
+                                      alpha: isHighlighted ? 0.75 : 0.5),
+                                  blurRadius: 6,
+                                  spreadRadius: isHighlighted ? 2 : 1,
+                                ),
+                              ]
+                            : null,
+                        border: isSelectedOrHighlighted
+                            ? Border.all(color: Colors.white, width: 3)
+                            : null,
+                      ),
+                      child: Center(
+                        child: isShaking
+                            ? _ShakingMarkerIcon(
+                                key: Key('shaking_marker_icon_${poi.id}'),
+                                icon: markerIcon,
+                                color: Colors.white,
+                                size: iconSize,
+                                animation: _shakeController,
+                              )
+                            : Icon(
+                                markerIcon,
+                                color: Colors.white,
+                                size: iconSize,
+                              ),
+                      ),
+                    ),
+                    if (isCollected)
+                      Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.green,
+                          shape: BoxShape.circle,
+                        ),
+                        padding: const EdgeInsets.all(2),
+                        child: const Icon(
+                          Icons.check,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                      ),
+                    // Note indicator badge
+                    if (ref.read(personalNoteProvider(poi.id)) != null)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          key: Key('poi_note_indicator_${poi.id}'),
+                          decoration: const BoxDecoration(
+                            color: Colors.amber,
+                            shape: BoxShape.circle,
+                          ),
+                          padding: const EdgeInsets.all(1),
+                          child: const Icon(
+                            Icons.note_alt_outlined,
+                            size: 10,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+
+            poiVectorItems.add(
+              VectorMapMarkerItem(
+                id: poi.id,
+                gameX: poi.gameX,
+                gameY: poi.gameY,
+                size: markerSize,
+                child: markerChild,
+              ),
+            );
+
             return Marker(
               point: inGameToMapCoordsForGame(poi.gameX, poi.gameY, calibration),
               width: markerSize,
               height: markerSize,
-              child: GestureDetector(
-                key: Key('map_marker_${poi.id}'),
-                onTap: () {
-                  _cancelShake();
-                  ref.read(selectedPoiProvider.notifier).state = poi;
-                  if (ref.read(highlightedPoiProvider)?.id != poi.id) {
-                    ref.read(highlightedPoiProvider.notifier).state = null;
-                  }
-                  _showPoiDetails(context, ref, poi);
-                },
-                child: Opacity(
-                  opacity: isCollected ? 0.35 : 1.0,
-                  child: Stack(
-                    alignment: Alignment.topRight,
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: markerColor,
-                          shape: BoxShape.circle,
-                          boxShadow: isSelectedOrHighlighted
-                              ? [
-                                  BoxShadow(
-                                    color: markerColor.withValues(alpha: 0.85),
-                                    blurRadius: isHighlighted ? 14 : 12,
-                                    spreadRadius: isHighlighted ? 4 : 3,
-                                  ),
-                                  BoxShadow(
-                                    color: Colors.white.withValues(
-                                        alpha: isHighlighted ? 0.75 : 0.5),
-                                    blurRadius: 6,
-                                    spreadRadius: isHighlighted ? 2 : 1,
-                                  ),
-                                ]
-                              : null,
-                          border: isSelectedOrHighlighted
-                              ? Border.all(color: Colors.white, width: 3)
-                              : null,
-                        ),
-                        child: Center(
-                          child: isShaking
-                              ? _ShakingMarkerIcon(
-                                  key: Key('shaking_marker_icon_${poi.id}'),
-                                  icon: markerIcon,
-                                  color: Colors.white,
-                                  size: iconSize,
-                                  animation: _shakeController,
-                                )
-                              : Icon(
-                                  markerIcon,
-                                  color: Colors.white,
-                                  size: iconSize,
-                                ),
-                        ),
-                      ),
-                      if (isCollected)
-                        Container(
-                          decoration: const BoxDecoration(
-                            color: Colors.green,
-                            shape: BoxShape.circle,
-                          ),
-                          padding: const EdgeInsets.all(2),
-                          child: const Icon(
-                            Icons.check,
-                            size: 14,
-                            color: Colors.white,
-                          ),
-                        ),
-                      // Note indicator badge
-                      if (ref.read(personalNoteProvider(poi.id)) != null)
-                        Positioned(
-                          top: -2,
-                          right: -2,
-                          child: Container(
-                            key: Key('poi_note_indicator_${poi.id}'),
-                            decoration: const BoxDecoration(
-                              color: Colors.amber,
-                              shape: BoxShape.circle,
-                            ),
-                            padding: const EdgeInsets.all(1),
-                            child: const Icon(
-                              Icons.note_alt_outlined,
-                              size: 10,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
+              child: markerChild,
             );
           }).toList();
 
           // Custom pin markers
           final customPinSize = isCompactHighZoom ? 36.0 : 48.0;
           final customPinIconSize = isCompactHighZoom ? 18.0 : 22.0;
+          final customPinVectorItems = <VectorMapMarkerItem>[];
           final customPinMarkers = showCustomPins
               ? customPins.map((pin) {
                   final mapPos = inGameToMapCoordsForGame(
@@ -489,65 +672,134 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                     pin.gameY,
                     calibration,
                   );
+                  final pinChild = GestureDetector(
+                    key: ValueKey<String>('custom_pin_marker_${pin.id}'),
+                    onTap: () {
+                      _cancelShake();
+                      _showCustomPinDetails(context, ref, pin);
+                    },
+                    child: _buildCustomPinMarker(
+                      pin,
+                      iconSize: customPinIconSize,
+                    ),
+                  );
+                  customPinVectorItems.add(
+                    VectorMapMarkerItem(
+                      id: 'pin_${pin.id}',
+                      gameX: pin.gameX,
+                      gameY: pin.gameY,
+                      size: customPinSize,
+                      child: pinChild,
+                    ),
+                  );
                   return Marker(
                     point: mapPos,
                     width: customPinSize,
                     height: customPinSize,
-                    child: GestureDetector(
-                      key: ValueKey<String>('custom_pin_marker_${pin.id}'),
-                      onTap: () {
-                        _cancelShake();
-                        _showCustomPinDetails(context, ref, pin);
-                      },
-                      child: _buildCustomPinMarker(
-                        pin,
-                        iconSize: customPinIconSize,
-                      ),
-                    ),
+                    child: pinChild,
                   );
                 }).toList()
               : <Marker>[];
 
+          final labelMarkers = !isMapLibreEngine && currentGameId == 'gta6'
+              ? visibleLabelsForZoom(regionLabels, currentZoom)
+                  .map(
+                    (label) => Marker(
+                      point: inGameToMapCoordsForGame(
+                        label.gameX,
+                        label.gameY,
+                        calibration,
+                      ),
+                      width: label.tier == MapLabelTier.region ? 180.0 : 200.0,
+                      height: label.tier == MapLabelTier.region ? 40.0 : 36.0,
+                      child: _MapRegionLabelText(
+                        key: Key('map_label_${label.id}'),
+                        label: label,
+                      ),
+                    ),
+                  )
+                  .toList(growable: false)
+              : const <Marker>[];
+
           return Stack(
             children: [
-              GameMap(
-                key: ValueKey<String>('game_map_$currentGameId'),
-                mapController: _mapController,
-                tileUrlTemplate: tileUrlTemplate,
-                backgroundColor: backgroundColor,
-                fallbackAsset: fallbackAsset,
-                baseMapAsset: mapConfig?.baseMapAsset,
-                markers: [...poiMarkers, ...customPinMarkers],
-                bounds: mapBounds,
-                imageBounds: imageBounds,
-                tileBounds: currentGameId == 'gta6' ? configuredRegionBounds : null,
-                instantaneousTileDisplay: currentGameId == 'gta6',
-                retainAncestorsOnTileError: currentGameId == 'gta6',
-                initialCenter: mapCenter,
-                initialZoom: calibration.initialZoom,
-                minZoom: calibration.minZoom,
-                maxZoom: calibration.maxZoom,
-                minNativeZoom: calibration.minNativeZoom,
-                maxNativeZoom: calibration.maxNativeZoom,
-                onPositionChanged: (camera, _) {
-                  _syncZoomState(currentGameId, camera.zoom, calibration);
-                },
-                onTap: (_, latLng) {
-                  if (kDebugMode) {
-                    final coords = mapToInGameCoordsForGame(latLng, calibration);
-                    debugPrint(
-                      '[MapTap][$currentGameId] gameX=${coords.gameX.toStringAsFixed(1)}, gameY=${coords.gameY.toStringAsFixed(1)}',
-                    );
-                  }
-                  _cancelShake();
-                  if (ref.read(selectedPoiProvider) != null) {
-                    ref.read(selectedPoiProvider.notifier).state = null;
-                  }
-                  if (ref.read(highlightedPoiProvider) != null) {
-                    ref.read(highlightedPoiProvider.notifier).state = null;
-                  }
-                },
-              ),
+              if (isMapLibreEngine)
+                vectorSurfaceBuilder(
+                  context,
+                  VectorMapSurfaceRequest(
+                    gameId: currentGameId,
+                    mapConfig: mapConfig,
+                    projection: GameCoordinateProjection.gta6,
+                    theme: vectorTheme,
+                    is3d: is3dMode,
+                    markers: [...poiVectorItems, ...customPinVectorItems],
+                    onControllerReady: (controller) {
+                      _vectorControllers[currentGameId] = controller;
+                    },
+                    onCameraChanged: (camera) {
+                      _syncVectorCameraState(currentGameId, camera, mapConfig);
+                    },
+                    onTapGameCoords: (gameX, gameY) {
+                      if (kDebugMode) {
+                        final pitch = _vectorPitchByGame[currentGameId] ?? 0.0;
+                        final bearing =
+                            _vectorBearingByGame[currentGameId] ?? 0.0;
+                        debugPrint(
+                          '[MapTap][$currentGameId] gameX=${gameX.toStringAsFixed(1)}, gameY=${gameY.toStringAsFixed(1)} (pitch=${pitch.toStringAsFixed(1)}°, bearing=${bearing.toStringAsFixed(1)}°)',
+                        );
+                      }
+                      _cancelShake();
+                      if (ref.read(selectedPoiProvider) != null) {
+                        ref.read(selectedPoiProvider.notifier).state = null;
+                      }
+                      if (ref.read(highlightedPoiProvider) != null) {
+                        ref.read(highlightedPoiProvider.notifier).state = null;
+                      }
+                    },
+                  ),
+                )
+              else
+                GameMap(
+                  key: ValueKey<String>('game_map_$currentGameId'),
+                  mapController: _mapController,
+                  tileUrlTemplate: tileUrlTemplate,
+                  backgroundColor: backgroundColor,
+                  fallbackAsset: fallbackAsset,
+                  baseMapAsset: mapConfig?.baseMapAsset,
+                  markers: [...poiMarkers, ...customPinMarkers],
+                  labelMarkers: labelMarkers,
+                  bounds: mapBounds,
+                  imageBounds: imageBounds,
+                  tileBounds: currentGameId == 'gta6' ? configuredRegionBounds : null,
+                  instantaneousTileDisplay: currentGameId == 'gta6',
+                  tileFilterQuality:
+                      currentGameId == 'gta6' ? FilterQuality.medium : null,
+                  retainAncestorsOnTileError: currentGameId == 'gta6',
+                  initialCenter: mapCenter,
+                  initialZoom: calibration.initialZoom,
+                  minZoom: calibration.minZoom,
+                  maxZoom: calibration.maxZoom,
+                  minNativeZoom: calibration.minNativeZoom,
+                  maxNativeZoom: calibration.maxNativeZoom,
+                  onPositionChanged: (camera, _) {
+                    _syncZoomState(currentGameId, camera.zoom, calibration);
+                  },
+                  onTap: (_, latLng) {
+                    if (kDebugMode) {
+                      final coords = mapToInGameCoordsForGame(latLng, calibration);
+                      debugPrint(
+                        '[MapTap][$currentGameId] gameX=${coords.gameX.toStringAsFixed(1)}, gameY=${coords.gameY.toStringAsFixed(1)}',
+                      );
+                    }
+                    _cancelShake();
+                    if (ref.read(selectedPoiProvider) != null) {
+                      ref.read(selectedPoiProvider.notifier).state = null;
+                    }
+                    if (ref.read(highlightedPoiProvider) != null) {
+                      ref.read(highlightedPoiProvider.notifier).state = null;
+                    }
+                  },
+                ),
 
               // Top Controls Header: Filters & Telemetry Summary
               Positioned(
@@ -636,13 +888,82 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                 ),
               ),
 
-              // Bottom-Left Floating Controls: Zoom In/Out & Layer Switcher
+              // Bottom-Left Floating Controls: Recenter, 3D, Zoom In/Out & Day/Night or Layer Switcher
               Positioned(
                 bottom: 16,
                 left: 16,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    if (isMapLibreEngine) ...[
+                      if (show3dCompass) ...[
+                        FloatingActionButton.small(
+                          key: const Key('map_compass_reset_button'),
+                          heroTag: 'map_compass_reset',
+                          backgroundColor:
+                              Theme.of(context).colorScheme.surface,
+                          foregroundColor:
+                              Theme.of(context).colorScheme.primary,
+                          tooltip: 'Reset North',
+                          onPressed: () {
+                            _cancelShake();
+                            final controller =
+                                _vectorControllers[currentGameId];
+                            if (controller != null) {
+                              unawaited(controller.resetNorth());
+                            }
+                          },
+                          child: Transform.rotate(
+                            angle: -currentVectorBearing * math.pi / 180.0,
+                            child: const Icon(Icons.navigation, size: 18),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      FloatingActionButton.small(
+                        key: const Key('map_recenter_button'),
+                        heroTag: 'map_recenter',
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        tooltip: 'Recenter Map',
+                        onPressed: () {
+                          _cancelShake();
+                          final controller = _vectorControllers[currentGameId];
+                          if (controller != null) {
+                            unawaited(controller.recenter(is3d: is3dMode));
+                          }
+                        },
+                        child: const Icon(Icons.my_location),
+                      ),
+                      const SizedBox(height: 8),
+                      FloatingActionButton.small(
+                        key: const Key('map_3d_toggle_button'),
+                        heroTag: 'map_3d_toggle',
+                        backgroundColor: is3dMode
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.surface,
+                        foregroundColor: is3dMode
+                            ? Theme.of(context).colorScheme.onPrimary
+                            : Theme.of(context).colorScheme.primary,
+                        tooltip: is3dMode
+                            ? 'Switch to 2D View'
+                            : 'Switch to 3D View',
+                        onPressed: () {
+                          _cancelShake();
+                          ref.read(map3dModeProvider.notifier).state =
+                              !is3dMode;
+                        },
+                        child: Text(
+                          is3dMode ? '2D' : '3D',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     FloatingActionButton.small(
                       key: const Key('map_zoom_in_button'),
                       heroTag: 'map_zoom_in',
@@ -671,17 +992,44 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       child: const Icon(Icons.remove),
                     ),
                     const SizedBox(height: 12),
-                    FloatingActionButton.small(
-                      heroTag: 'map_layer_switcher',
-                      backgroundColor: Theme.of(context).colorScheme.surface,
-                      foregroundColor: Theme.of(context).colorScheme.primary,
-                      tooltip: 'Switch Map Layer',
-                      child: Icon(activeLayerIcon),
-                      onPressed: () {
-                        _cancelShake();
-                        _showLayerSwitcherSheet(context, ref);
-                      },
-                    ),
+                    if (isMapLibreEngine)
+                      FloatingActionButton.small(
+                        key: const Key('map_day_night_toggle_button'),
+                        heroTag: 'map_day_night_toggle',
+                        backgroundColor: vectorTheme == Gta6MapTheme.night
+                            ? const Color(0xFF2E356B)
+                            : Theme.of(context).colorScheme.surface,
+                        foregroundColor: vectorTheme == Gta6MapTheme.night
+                            ? const Color(0xFF93C5FD)
+                            : Theme.of(context).colorScheme.primary,
+                        tooltip: vectorTheme == Gta6MapTheme.night
+                            ? 'Switch to Day Mode'
+                            : 'Switch to Night Mode',
+                        onPressed: () {
+                          _cancelShake();
+                          ref.read(activeMapLayerIdProvider.notifier).state =
+                              vectorTheme == Gta6MapTheme.night
+                                  ? 'day'
+                                  : 'night';
+                        },
+                        child: Icon(
+                          vectorTheme == Gta6MapTheme.night
+                              ? Icons.light_mode
+                              : Icons.dark_mode,
+                        ),
+                      )
+                    else
+                      FloatingActionButton.small(
+                        heroTag: 'map_layer_switcher',
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        tooltip: 'Switch Map Layer',
+                        child: Icon(activeLayerIcon),
+                        onPressed: () {
+                          _cancelShake();
+                          _showLayerSwitcherSheet(context, ref);
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -1582,13 +1930,19 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                                 .enableSubcategory(nearest.subCategory);
                             hostRef.read(selectedPoiProvider.notifier).state = nearest;
                             hostRef.read(highlightedPoiProvider.notifier).state = nearest;
-                            final target = inGameToMapCoordsForGame(
-                              nearest.gameX,
-                              nearest.gameY,
-                              calibration,
+                            final activeGameId =
+                                hostRef.read(currentGameIdProvider);
+                            final activeMapConfig = hostRef
+                                .read(activeGameManifestProvider)
+                                ?.mapConfig;
+                            _moveCameraToGamePoint(
+                              gameX: nearest.gameX,
+                              gameY: nearest.gameY,
+                              zoom: 4.5,
+                              calibration: calibration,
+                              mapConfig: activeMapConfig,
+                              gameId: activeGameId,
                             );
-                            final focusZoom = calibration.clampZoom(4.5);
-                            _mapController.move(target, focusZoom);
                             _triggerMarkerShake(
                               nearest.id,
                               openCardOnComplete: false,
@@ -1657,9 +2011,13 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                                     if (mounted) {
                                       hostRef.read(selectedPoiProvider.notifier).state =
                                           nearest;
-                                      _mapController.move(
-                                        target,
-                                        calibration.clampZoom(4.5),
+                                      _moveCameraToGamePoint(
+                                        gameX: nearest.gameX,
+                                        gameY: nearest.gameY,
+                                        zoom: 4.5,
+                                        calibration: calibration,
+                                        mapConfig: activeMapConfig,
+                                        gameId: activeGameId,
                                       );
                                       _showPoiDetails(hostContext, hostRef, nearest);
                                     }
@@ -1868,23 +2226,34 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       return;
                     }
                     final manifest = ref.read(activeGameManifestProvider);
+                    final gameId = ref.read(currentGameIdProvider);
+                    final mapConfig = manifest?.mapConfig;
                     final calibration =
-                        manifest?.mapConfig?.calibration ?? kGtavMapCalibration;
-                    double dropX =
-                        calibration.leftX + calibration.worldWidth / 2;
-                    double dropY =
-                        calibration.topY - calibration.worldHeight / 2;
-                    try {
-                      final center = _mapController.camera.center;
-                      final gameCoords = mapToInGameCoordsForGame(
-                        center,
-                        calibration,
-                        clampToWorld: true,
-                      );
-                      dropX = gameCoords.gameX;
-                      dropY = gameCoords.gameY;
-                    } catch (_) {
-                      // MapController not yet attached; use calibrated world center
+                        mapConfig?.calibration ?? kGtavMapCalibration;
+                    double dropX = mapConfig?.vectorInitialCenterX ??
+                        (calibration.leftX + calibration.worldWidth / 2);
+                    double dropY = mapConfig?.vectorInitialCenterY ??
+                        (calibration.topY - calibration.worldHeight / 2);
+                    if (ref.read(effectiveMapEngineProvider) ==
+                        MapEngine.mapLibre) {
+                      final vecCam = _vectorControllers[gameId]?.currentCamera;
+                      if (vecCam != null) {
+                        dropX = vecCam.gameX;
+                        dropY = vecCam.gameY;
+                      }
+                    } else {
+                      try {
+                        final center = _mapController.camera.center;
+                        final gameCoords = mapToInGameCoordsForGame(
+                          center,
+                          calibration,
+                          clampToWorld: true,
+                        );
+                        dropX = gameCoords.gameX;
+                        dropY = gameCoords.gameY;
+                      } catch (_) {
+                        // MapController not yet attached; use calibrated world center
+                      }
                     }
                     await pinNotifier.addPin(CustomPin(
                       id: CustomPin.generateId(),
@@ -2138,6 +2507,74 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
           },
         );
       },
+    );
+  }
+}
+
+class _MapRegionLabelText extends StatelessWidget {
+  final MapRegionLabel label;
+
+  const _MapRegionLabelText({
+    super.key,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isRegion = label.tier == MapLabelTier.region;
+    final displayText = isRegion ? label.name.toUpperCase() : label.name;
+    final fontSize = isRegion ? 12.0 : 11.5;
+    final letterSpacing = isRegion ? 1.3 : 0.4;
+    final fontWeight = isRegion ? FontWeight.w800 : FontWeight.w700;
+    final strokeWidth = isRegion ? 3.2 : 2.8;
+
+    final strokeStyle = TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: 1.1,
+      foreground: Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xD90A141E),
+    );
+
+    final fillStyle = TextStyle(
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      letterSpacing: letterSpacing,
+      height: 1.1,
+      color: isRegion ? Colors.white : const Color(0xFFF4F8FB),
+      shadows: const [
+        Shadow(
+          color: Color(0x99000000),
+          blurRadius: 3,
+          offset: Offset(0, 1),
+        ),
+      ],
+    );
+
+    return Center(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Text(
+            displayText,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.visible,
+            style: strokeStyle,
+          ),
+          Text(
+            displayText,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.visible,
+            style: fillStyle,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -30,6 +30,7 @@ class GameRegistry {
         'activities',
       ],
       mapConfig: GameMapConfig(
+        engine: MapEngine.mapLibre,
         // Standardized gtadb.org in-game meter grid:
         // x ∈ [-16384, +16384] (east), y ∈ [-16384, +16384] (north),
         // mapW = 32768, mapH = 32768, zeroX = 16384, zeroY = 16384.
@@ -59,7 +60,18 @@ class GameRegistry {
         baseMapBottomY: -10112.0,
         initialCenterX: -3400.0,
         initialCenterY: 800.0,
+        vectorDataAsset: 'assets/data/gta6_vector_prototype.geojson',
+        // Initial vector camera framed cleanly over the high-detail Vice City district
+        // (Downtown Vice, Starfish Island, Interchange & Vice Beach Barrier Island).
+        vectorInitialCenterX: 2560.0,
+        vectorInitialCenterY: -1720.0,
+        vectorInitialZoom: 14.0,
+        vectorMinZoom: 9.5,
+        vectorMaxZoom: 18.0,
         attribution: 'Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+        vectorAttribution:
+            'Vector renderer © MapLibre · Leonida clean-room prototype',
+        labelsDataFile: 'assets/data/gta6_map_labels.json',
         defaultLayerId: 'day',
         layers: [
           MapLayerConfig(
@@ -68,8 +80,16 @@ class GameRegistry {
             // Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#3090B0',
-            iconKey: 'terrain',
+            backgroundColorHex: '#2E9BB8',
+            iconKey: 'light_mode',
+          ),
+          MapLayerConfig(
+            id: 'night',
+            displayName: 'Leonida Night',
+            urlTemplate:
+                'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
+            backgroundColorHex: '#2E356B',
+            iconKey: 'dark_mode',
           ),
           // TODO: Enable gtadb.org `satellite,1` (z=0..7) layer once R2/CDN mirror is hosted.
         ],

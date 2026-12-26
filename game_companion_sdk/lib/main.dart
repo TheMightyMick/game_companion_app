@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:maplibre/maplibre.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/providers/custom_pin_provider.dart';
 import 'ui/theme/app_theme.dart';
@@ -16,6 +19,10 @@ import 'sdk/models/wiki_item.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    // Pre-warm the MapLibre WebGL/WASM runtime while the splash screen animates.
+    unawaited(MapLibreMap.preload());
+  }
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,

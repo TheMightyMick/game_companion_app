@@ -1,5 +1,9 @@
 import 'package:game_companion_sdk/sdk/models/custom_pin.dart';
+import 'package:game_companion_sdk/sdk/models/game_manifest.dart';
 import 'package:game_companion_sdk/sdk/models/map_poi.dart';
+import 'package:game_companion_sdk/sdk/models/map_region_label.dart';
+import 'package:game_companion_sdk/sdk/map/map_label_provider.dart';
+import 'package:game_companion_sdk/sdk/map/maplibre/vector_map_providers.dart';
 import 'package:game_companion_sdk/ui/providers/wiki_providers.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:game_companion_sdk/ui/providers/map_providers.dart';
@@ -1356,6 +1360,7 @@ void main() {
       ProviderScope(
         overrides: [
           currentGameIdProvider.overrideWith((ref) => 'gta6'),
+          mapEngineOverrideProvider.overrideWith((ref) => MapEngine.flutterMap),
           sharedPreferencesProvider.overrideWith((ref) => prefs),
           poiProvider.overrideWith((ref) => Future.value([])),
           mapPoiProvider.overrideWith((ref) => Future.value([])),
@@ -1378,6 +1383,8 @@ void main() {
     expect(tileLayer.minNativeZoom, 2);
     expect(tileLayer.maxNativeZoom, 4);
     expect(tileLayer.maxZoom, double.infinity);
+    expect(tileLayer.keepBuffer, 1);
+    expect(tileLayer.tileBuilder, isNotNull);
     expect(tileLayer.errorImage, isNull);
     expect(tileLayer.tileBounds, isNotNull);
 
@@ -1415,6 +1422,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         currentGameIdProvider.overrideWith((ref) => 'gta6'),
+        mapEngineOverrideProvider.overrideWith((ref) => MapEngine.flutterMap),
         sharedPreferencesProvider.overrideWith((ref) => prefs),
         poiProvider.overrideWith((ref) => Future.value([testPoi])),
         mapPoiProvider.overrideWith((ref) => Future.value([testPoi])),
@@ -1437,7 +1445,9 @@ void main() {
     await tester.pump();
 
     // At initial zoom (1.5 < 5.5), markers use standard 40.0 (POI) and 48.0 (custom pin).
-    var markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    var markerLayer = tester.widget<MarkerLayer>(
+      find.byKey(const Key('game_map_marker_layer')),
+    );
     expect(markerLayer.markers.length, 2);
     expect(markerLayer.markers[0].width, 40.0);
     expect(markerLayer.markers[1].width, 48.0);
@@ -1450,14 +1460,18 @@ void main() {
     await tester.pump();
 
     // At z == 5.5, GTA 6 markers compact to 32.0 (unselected POI) and 36.0 (custom pin).
-    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    markerLayer = tester.widget<MarkerLayer>(
+      find.byKey(const Key('game_map_marker_layer')),
+    );
     expect(markerLayer.markers[0].width, 32.0);
     expect(markerLayer.markers[1].width, 36.0);
 
     // Selecting the POI at z >= 5.5 enlarges it to compact-selected 42.0 (not 50.0).
     container.read(selectedPoiProvider.notifier).state = testPoi;
     await tester.pump();
-    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    markerLayer = tester.widget<MarkerLayer>(
+      find.byKey(const Key('game_map_marker_layer')),
+    );
     expect(markerLayer.markers[0].width, 42.0);
     container.read(selectedPoiProvider.notifier).state = null;
     await tester.pump();
@@ -1487,11 +1501,123 @@ void main() {
     expect(zoomOutFab.onPressed, isNull);
 
     // Markers restore to standard 40.0 / 48.0 below 5.5.
-    markerLayer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
+    markerLayer = tester.widget<MarkerLayer>(
+      find.byKey(const Key('game_map_marker_layer')),
+    );
     expect(markerLayer.markers[0].width, 40.0);
     expect(markerLayer.markers[1].width, 48.0);
 
     // Drain any pending flutter_map/Material timers before teardown.
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('GTA 6 renders overview region labels at z <= 3.5 and switches to district labels at z >= 4.5', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    final gta6Cal = GameRegistry().getGame('gta6')!.mapConfig!.calibration;
+    const testLabels = [
+      MapRegionLabel(
+        id: 'vice_city',
+        name: 'Vice City',
+        tier: MapLabelTier.region,
+        gameX: -3400.0,
+        gameY: 800.0,
+        minZoom: 0.0,
+        maxZoom: 3.5,
+      ),
+      MapRegionLabel(
+        id: 'vc_international_airport',
+        name: 'VC International Airport',
+        tier: MapLabelTier.district,
+        gameX: -3400.0,
+        gameY: 800.0,
+        minZoom: 4.5,
+        maxZoom: 7.0,
+      ),
+    ];
+
+    final container = ProviderContainer(
+      overrides: [
+        currentGameIdProvider.overrideWith((ref) => 'gta6'),
+        mapEngineOverrideProvider.overrideWith((ref) => MapEngine.flutterMap),
+        sharedPreferencesProvider.overrideWith((ref) => prefs),
+        poiProvider.overrideWith((ref) => Future.value([])),
+        mapPoiProvider.overrideWith((ref) => Future.value([])),
+        wikiItemsProvider.overrideWith((ref) => Future.value([])),
+        mapRegionLabelsProvider.overrideWith((ref) => Future.value(testLabels)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          home: Scaffold(body: MapTab()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    // At initial zoom (1.5 <= 3.5): region label visible, district label hidden.
+    expect(find.byKey(const Key('game_map_label_layer')), findsOneWidget);
+    expect(find.byKey(const Key('map_label_vice_city')), findsOneWidget);
+    expect(find.byKey(const Key('map_label_vc_international_airport')), findsNothing);
+
+    // Move to mid-transition zoom (4.0): neither tier renders.
+    container.read(targetMapPositionProvider.notifier).state = TargetMapPosition(
+      position: inGameToMapCoordsForGame(-3400.0, 800.0, gta6Cal),
+      zoom: 4.0,
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('game_map_label_layer')), findsNothing);
+    expect(find.byKey(const Key('map_label_vice_city')), findsNothing);
+    expect(find.byKey(const Key('map_label_vc_international_airport')), findsNothing);
+
+    // Move to street/building zoom (4.5): district label renders, region label hidden.
+    container.read(targetMapPositionProvider.notifier).state = TargetMapPosition(
+      position: inGameToMapCoordsForGame(-3400.0, 800.0, gta6Cal),
+      zoom: 4.5,
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('game_map_label_layer')), findsOneWidget);
+    expect(find.byKey(const Key('map_label_vice_city')), findsNothing);
+    expect(find.byKey(const Key('map_label_vc_international_airport')), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('GTA V TileLayer keeps default tileBuilder, keepBuffer, errorImage, and no region label overlay', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gtav'),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
+          poiProvider.overrideWith((ref) => Future.value([])),
+          mapPoiProvider.overrideWith((ref) => Future.value([])),
+          wikiItemsProvider.overrideWith((ref) => Future.value([])),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: MapTab()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final tileLayer = tester.widget<TileLayer>(find.byType(TileLayer));
+    expect(tileLayer.tileBuilder, isNull);
+    expect(tileLayer.keepBuffer, 3);
+    expect(tileLayer.errorImage, isNotNull);
+    expect(tileLayer.minNativeZoom, 0);
+    expect(tileLayer.maxNativeZoom, 7);
+    expect(find.byKey(const Key('game_map_label_layer')), findsNothing);
   });
 }

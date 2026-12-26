@@ -1,0 +1,110 @@
+[
+  {
+    "id": "vice_city",
+    "name": "Vice City",
+    "tier": "region",
+    "gameX": 2600.0,
+    "gameY": -1800.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "vice_dale_county",
+    "name": "Vice-Dale County",
+    "tier": "region",
+    "gameX": 1400.0,
+    "gameY": -200.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "port_gellhorn",
+    "name": "Port Gellhorn",
+    "tier": "region",
+    "gameX": -6600.0,
+    "gameY": 1200.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "kelly_county",
+    "name": "Kelly County",
+    "tier": "region",
+    "gameX": -6800.0,
+    "gameY": 5600.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "leonard_county",
+    "name": "Leonard County",
+    "tier": "region",
+    "gameX": -1800.0,
+    "gameY": 6200.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "mariana_county",
+    "name": "Mariana County",
+    "tier": "region",
+    "gameX": 1400.0,
+    "gameY": 5200.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "ambrosia",
+    "name": "Ambrosia",
+    "tier": "region",
+    "gameX": -2200.0,
+    "gameY": 2600.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "grassrivers",
+    "name": "Grassrivers",
+    "tier": "region",
+    "gameX": -4800.0,
+    "gameY": -3200.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "leonida_keys",
+    "name": "Leonida Keys",
+    "tier": "region",
+    "gameX": -3600.0,
+    "gameY": -7600.0,
+    "minZoom": 0.0,
+    "maxZoom": 3.5
+  },
+  {
+    "id": "vc_international_airport",
+    "name": "VC International Airport",
+    "tier": "district",
+    "gameX": 600.0,
+    "gameY": -2800.0,
+    "minZoom": 4.5,
+    "maxZoom": 7.0
+  },
+  {
+    "id": "salton",
+    "name": "Salton",
+    "tier": "district",
+    "gameX": -3400.0,
+    "gameY": 3800.0,
+    "minZoom": 4.5,
+    "maxZoom": 7.0
+  },
+  {
+    "id": "tequesta",
+    "name": "Tequesta",
+    "tier": "district",
+    "gameX": 2100.0,
+    "gameY": 1800.0,
+    "minZoom": 4.5,
+    "maxZoom": 7.0
+  }
+]
