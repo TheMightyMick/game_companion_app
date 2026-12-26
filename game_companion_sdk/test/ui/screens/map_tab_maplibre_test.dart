@@ -403,12 +403,12 @@ void main() {
       );
       expect(
         find.text(
-          'GTA VI 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+          'GTA VI base tiles, 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
         ),
         findsOneWidget,
       );
       expect(
-        find.text('Vector renderer © MapLibre'),
+        find.text('Vector & raster renderer © MapLibre'),
         findsOneWidget,
       );
     },

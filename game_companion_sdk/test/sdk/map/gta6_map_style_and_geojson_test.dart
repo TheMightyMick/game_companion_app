@@ -412,11 +412,11 @@ void main() {
           as Map)['line-width'] as List<Object?>;
       expect((hwWidth[4] as num).toDouble(), lessThanOrEqualTo(1.0));
 
-      // Authentic matte Day palette tokens
+      // Authentic matte Day palette tokens (zero-seam gtadb ocean #2f90b0)
       expect(
         (layerById(dayLayers, Gta6StyleIds.background)['paint']
             as Map)['background-color'],
-        '#2d94b4',
+        '#2f90b0',
       );
       expect(
         (layerById(dayLayers, Gta6StyleIds.urban)['paint'] as Map)['fill-color'],
@@ -433,11 +433,11 @@ void main() {
         '#d2d8df',
       );
 
-      // Authentic matte Night palette tokens
+      // Authentic matte Night palette tokens (zero-seam graded Night ocean #2f3669)
       expect(
         (layerById(layers, Gta6StyleIds.background)['paint']
             as Map)['background-color'],
-        '#32396e',
+        '#2f3669',
       );
       expect(
         (layerById(layers, Gta6StyleIds.urban)['paint'] as Map)['fill-color'],
@@ -462,7 +462,7 @@ void main() {
       // 2D standard building outline stays <= 1.0px so small buildings never darken,
       // and both 2D enterable + 3D base outlines use smooth zoom opacity ramps.
       final b2dOutWidth =
-          (layerById(layers, Gta6StyleIds.buildings2dOutline)['paint']
+          (layerById(layers, Gta6StyleIds.buildings2dStandardOutline)['paint']
               as Map)['line-width'] as List<Object?>;
       expect((b2dOutWidth.last as num).toDouble(), lessThanOrEqualTo(1.0));
       expect(
@@ -559,13 +559,21 @@ void main() {
         return ((layer['layout'] as Map)['visibility']) as String;
       }
 
-      expect(visibilityOf(style2d, Gta6StyleIds.buildings2dFill), 'visible');
-      expect(visibilityOf(style2d, Gta6StyleIds.buildings2dOutline), 'visible');
+      expect(visibilityOf(style2d, Gta6StyleIds.buildings2dStandard), 'visible');
+      expect(
+        visibilityOf(style2d, Gta6StyleIds.buildings2dStandardOutline),
+        'visible',
+      );
+      expect(visibilityOf(style2d, Gta6StyleIds.buildings2dEnterable), 'visible');
       expect(visibilityOf(style2d, Gta6StyleIds.buildings3dLandmarks), 'none');
       expect(visibilityOf(style2d, Gta6StyleIds.buildings3dExtrusion), 'none');
 
-      expect(visibilityOf(style3d, Gta6StyleIds.buildings2dFill), 'none');
-      expect(visibilityOf(style3d, Gta6StyleIds.buildings2dOutline), 'none');
+      expect(visibilityOf(style3d, Gta6StyleIds.buildings2dStandard), 'none');
+      expect(
+        visibilityOf(style3d, Gta6StyleIds.buildings2dStandardOutline),
+        'none',
+      );
+      expect(visibilityOf(style3d, Gta6StyleIds.buildings2dEnterable), 'none');
       expect(visibilityOf(style3d, Gta6StyleIds.buildings3dLandmarks), 'visible');
       expect(visibilityOf(style3d, Gta6StyleIds.buildings3dExtrusion), 'visible');
 
@@ -667,6 +675,92 @@ void main() {
         contrastRatio(night.buildingStandardRoof, night.buildingStandard),
         inInclusiveRange(1.15, 1.38),
       );
+    });
+
+    test('configures Milestone 3 hybrid raster stack with zero-seam bounds, bulletproof z-order, and local preview override', () {
+      final cfg = GameRegistry().getGame('gta6')!.mapConfig!;
+      expect(
+        cfg.resolveHybridRasterBaseUrl(),
+        'https://themightymick.github.io/gta6-map-tiles/hybrid',
+      );
+      expect(
+        cfg.resolveHybridRasterBaseUrl(envOverride: 'http://localhost:8081/'),
+        'http://localhost:8081',
+      );
+      expect(cfg.resolveHybridRasterBaseUrl(envOverride: 'none'), isNull);
+      expect(cfg.resolveHybridRasterBaseUrl(envOverride: 'OFF'), isNull);
+      expect(cfg.hybridRasterMinZoom, 9);
+      expect(cfg.hybridRasterMaxZoom, 17);
+
+      final dayHybrid = Gta6MapStyleBuilder.buildStyleMap(
+        theme: Gta6MapTheme.day,
+        is3d: false,
+        hybridRasterBaseUrl: 'http://localhost:8081/',
+        hybridRasterMinZoom: 9,
+        hybridRasterMaxZoom: 17,
+      );
+      final nightHybrid = Gta6MapStyleBuilder.buildStyleMap(
+        theme: Gta6MapTheme.night,
+        is3d: false,
+        hybridRasterBaseUrl: 'http://localhost:8081',
+        hybridRasterMinZoom: 9,
+        hybridRasterMaxZoom: 17,
+      );
+
+      final sources = dayHybrid['sources'] as Map<String, Object?>;
+      final daySrc = sources[Gta6StyleIds.rasterDaySourceId] as Map<String, Object?>;
+      final nightSrc =
+          sources[Gta6StyleIds.rasterNightSourceId] as Map<String, Object?>;
+      expect(daySrc['type'], 'raster');
+      expect(daySrc['tiles'], ['http://localhost:8081/day/{z}/{x}/{y}.webp']);
+      expect(nightSrc['tiles'], ['http://localhost:8081/night/{z}/{x}/{y}.webp']);
+      expect(daySrc['tileSize'], 256);
+      expect(daySrc['minzoom'], 9);
+      expect(daySrc['maxzoom'], 17);
+      expect(daySrc['bounds'], Gta6StyleIds.hybridRasterBounds);
+      expect(daySrc['scheme'], 'xyz');
+
+      final layers = (dayHybrid['layers'] as List<Object?>)
+          .cast<Map<String, Object?>>();
+      int idx(String id) => layers.indexWhere((l) => l['id'] == id);
+      Map<String, Object?> byId(List<Map<String, Object?>> list, String id) =>
+          list.firstWhere((l) => l['id'] == id);
+
+      // Bulletproof Z-order:
+      // Option A vector base & 2D standard buildings BELOW raster;
+      // 2D enterables, 3D extrusions, and labels ABOVE raster.
+      expect(idx(Gta6StyleIds.roadHighwayFill), lessThan(idx(Gta6StyleIds.buildings2dStandard)));
+      expect(idx(Gta6StyleIds.buildings2dStandard), lessThan(idx(Gta6StyleIds.buildings2dStandardOutline)));
+      expect(idx(Gta6StyleIds.buildings2dStandardOutline), lessThan(idx(Gta6StyleIds.rasterDayLayer)));
+      expect(idx(Gta6StyleIds.rasterDayLayer), lessThan(idx(Gta6StyleIds.rasterNightLayer)));
+      expect(idx(Gta6StyleIds.rasterNightLayer), lessThan(idx(Gta6StyleIds.buildings2dEnterable)));
+      expect(idx(Gta6StyleIds.buildings2dEnterable), lessThan(idx(Gta6StyleIds.buildings2dEnterableOutline)));
+      expect(idx(Gta6StyleIds.buildings2dEnterableOutline), lessThan(idx(Gta6StyleIds.buildings3dLandmarks)));
+      expect(idx(Gta6StyleIds.buildings3dLandmarks), lessThan(idx(Gta6StyleIds.buildings3dExtrusion)));
+      expect(idx(Gta6StyleIds.buildings3dExtrusion), lessThan(idx(Gta6StyleIds.overviewLabels)));
+
+      // Zero-flash raster fade duration & clean Day/Night visibility toggles
+      final dayLayer = byId(layers, Gta6StyleIds.rasterDayLayer);
+      final nightLayer = byId(layers, Gta6StyleIds.rasterNightLayer);
+      expect((dayLayer['layout'] as Map)['visibility'], 'visible');
+      expect((nightLayer['layout'] as Map)['visibility'], 'none');
+      expect((dayLayer['paint'] as Map)['raster-fade-duration'], 0);
+      expect((nightLayer['paint'] as Map)['raster-fade-duration'], 0);
+
+      final nightLayers = (nightHybrid['layers'] as List<Object?>)
+          .cast<Map<String, Object?>>();
+      expect((byId(nightLayers, Gta6StyleIds.rasterDayLayer)['layout'] as Map)['visibility'], 'none');
+      expect((byId(nightLayers, Gta6StyleIds.rasterNightLayer)['layout'] as Map)['visibility'], 'visible');
+
+      // Tasteful 2D enterable translucent blending over raster (0.62..0.72) + crisp 1.8..2.0px border
+      final entOpacityExpr =
+          (byId(layers, Gta6StyleIds.buildings2dEnterable)['paint']
+              as Map)['fill-opacity'] as List<Object?>;
+      expect((entOpacityExpr.last as num).toDouble(), inInclusiveRange(0.62, 0.72));
+      final entOutlineWidth =
+          (byId(layers, Gta6StyleIds.buildings2dEnterableOutline)['paint']
+              as Map)['line-width'] as List<Object?>;
+      expect((entOutlineWidth.last as num).toDouble(), inInclusiveRange(1.8, 2.0));
     });
   });
 }

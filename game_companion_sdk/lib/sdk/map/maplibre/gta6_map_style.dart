@@ -16,6 +16,22 @@ abstract final class Gta6StyleIds {
   static const String buildingsSourceId = 'gta6_buildings_source';
   static const String labelsSourceId = 'gta6_labels_source';
 
+  // Hybrid high-DPI Day & Night raster tile sources (reprojected from gtadb.org)
+  static const String rasterDaySourceId = 'gta6_raster_day_source';
+  static const String rasterNightSourceId = 'gta6_raster_night_source';
+  static const String rasterDayLayer = 'gta6_raster_day';
+  static const String rasterNightLayer = 'gta6_raster_night';
+
+  /// Exact WGS84 bounding box of `gtadb.org/maps/tiles/6/day` projected onto
+  /// `GameCoordinateProjection.gta6` (`[-12032..5120] x [-10112..12032]`).
+  /// Enforcing strict source bounds eliminates out-of-coverage ocean 404s.
+  static const List<double> hybridRasterBounds = <double>[
+    -0.077040,
+    -0.099461,
+    0.077040,
+    0.099461,
+  ];
+
   // Water, coastline & landcover
   static const String background = 'gta6_ocean_bg';
   static const String shallowWater = 'gta6_shallow_water_fill';
@@ -37,9 +53,15 @@ abstract final class Gta6StyleIds {
   static const String roadMainFill = 'gta6_road_main_fill';
   static const String roadHighwayFill = 'gta6_road_highway_fill';
 
-  // 2D flat building footprints (active when is3d == false: zero edge lean)
-  static const String buildings2dFill = 'gta6_buildings_2d_fill';
-  static const String buildings2dOutline = 'gta6_buildings_2d_outline';
+  // 2D flat building footprints (active when is3d == false: zero edge lean).
+  // Non-enterable standard footprints sit BELOW the opaque hybrid raster layers
+  // (complete offline/streaming Option A fallback while letting loaded raster
+  // roofs & (H) helipads shine unobstructed). Enterable highlights sit ABOVE
+  // the raster layers at balanced translucent opacity + crisp border.
+  static const String buildings2dStandard = 'gta6_buildings_2d_standard';
+  static const String buildings2dStandardOutline =
+      'gta6_buildings_2d_standard_outline';
+  static const String buildings2dEnterable = 'gta6_buildings_2d_enterable';
   static const String buildings2dEnterableOutline =
       'gta6_buildings_2d_enterable_outline';
 
@@ -150,14 +172,15 @@ class Gta6MapPalette {
     required this.horizonColor,
   });
 
-  /// Authentic matte in-game GTA 6 Day palette: turquoise ocean (`#2D94B4`) +
-  /// coastal shelf (`#3CA6C4`), cool mid-grey urban ground (`#A6AEB7`), calm
-  /// natural parks (`#7CA37B`), warm coastal sand (`#DDD0A8`), desaturated
-  /// matte champagne-cream highways (`#E5DBB8`), clean light-grey streets
-  /// (`#D8DDE3`), muted slate-blue buildings (`#8694A8`), and distinct dark
-  /// slate-blue enterable highlights (`#466796`).
+  /// Authentic matte in-game GTA 6 Day palette: exact `gtadb.org` outer deep
+  /// ocean (`#2F90B0` — zero raster bounding-box seam!) + coastal shelf
+  /// (`#3CA6C4`), cool mid-grey urban ground (`#A6AEB7`), calm natural parks
+  /// (`#7CA37B`), warm coastal sand (`#D9CCA2`), champagne-cream highways
+  /// (`#ECE2BE`), clean light-grey streets (`#D2D8DF`), muted slate-blue
+  /// buildings (`#8694A8`), and distinct dark slate-blue enterable highlights
+  /// (`#466796`).
   static const Gta6MapPalette day = Gta6MapPalette(
-    ocean: Color(0xFF2D94B4),
+    ocean: Color(0xFF2F90B0),
     shallowWater: Color(0xFF3CA6C4),
     land: Color(0xFFB2BAC1),
     coastline: Color(0xFF247A96),
@@ -196,14 +219,14 @@ class Gta6MapPalette {
     horizonColor: Color(0xFFCDE9F4),
   );
 
-  /// Authentic matte in-game GTA 6 Night palette: deep midnight-navy urban
-  /// blocks (`#1A1F33`), rich indigo ocean (`#32396E`) & coastal shallows
-  /// (`#3D4580`), crisp silver-grey highways (`#8E96AA`) and arterials/streets
-  /// (`#7C849A` / `#6B7389`), deep muted slate buildings (`#354054`), and
-  /// unmistakable luminous steel-blue enterable highlights (`#4478B8` /
-  /// `#5F9BE0`).
+  /// Authentic matte in-game GTA 6 Night palette: exact studio-graded Night
+  /// outer ocean (`#2F3669` — zero raster bounding-box seam!) + coastal
+  /// shallows (`#3D4580`), deep midnight-navy urban blocks (`#1B2136`), crisp
+  /// silver-grey highways (`#8E96AA`) and arterials/streets (`#7C849A` /
+  /// `#6B7389`), deep muted slate buildings (`#354054`), and unmistakable
+  /// luminous steel-blue enterable highlights (`#4478B8` / `#5F9BE0`).
   static const Gta6MapPalette night = Gta6MapPalette(
-    ocean: Color(0xFF32396E),
+    ocean: Color(0xFF2F3669),
     shallowWater: Color(0xFF3D4580),
     land: Color(0xFF14192B),
     coastline: Color(0xFF4C5699),
@@ -280,8 +303,20 @@ class Gta6MapStyleBuilder {
     String? baseUrl,
     String? pmTilesUrl,
     String? sourceLayer,
+    String? hybridRasterBaseUrl,
+    int hybridRasterMinZoom = 9,
+    int hybridRasterMaxZoom = 17,
   }) {
     final p = Gta6MapPalette.forTheme(theme);
+    final normalizedRasterBase =
+        (hybridRasterBaseUrl != null && hybridRasterBaseUrl.trim().isNotEmpty)
+            ? (hybridRasterBaseUrl.trim().endsWith('/')
+                ? hybridRasterBaseUrl
+                    .trim()
+                    .substring(0, hybridRasterBaseUrl.trim().length - 1)
+                : hybridRasterBaseUrl.trim())
+            : null;
+    final hasHybridRaster = normalizedRasterBase != null;
 
     Map<String, Object?> geoJsonSourceSpec(String filename, {double maxZoom = 16}) {
       if (pmTilesUrl != null && pmTilesUrl.isNotEmpty) {
@@ -407,6 +442,26 @@ class Gta6MapStyleBuilder {
         Gta6StyleIds.baseSourceId: geoJsonSourceSpec('leonida_base.geojson', maxZoom: 16),
         Gta6StyleIds.buildingsSourceId: geoJsonSourceSpec('leonida_buildings.geojson', maxZoom: 16),
         Gta6StyleIds.labelsSourceId: geoJsonSourceSpec('leonida_labels.geojson', maxZoom: 14),
+        if (hasHybridRaster)
+          Gta6StyleIds.rasterDaySourceId: <String, Object?>{
+            'type': 'raster',
+            'tiles': <String>['$normalizedRasterBase/day/{z}/{x}/{y}.webp'],
+            'bounds': Gta6StyleIds.hybridRasterBounds,
+            'minzoom': hybridRasterMinZoom,
+            'maxzoom': hybridRasterMaxZoom,
+            'tileSize': 256,
+            'scheme': 'xyz',
+          },
+        if (hasHybridRaster)
+          Gta6StyleIds.rasterNightSourceId: <String, Object?>{
+            'type': 'raster',
+            'tiles': <String>['$normalizedRasterBase/night/{z}/{x}/{y}.webp'],
+            'bounds': Gta6StyleIds.hybridRasterBounds,
+            'minzoom': hybridRasterMinZoom,
+            'maxzoom': hybridRasterMaxZoom,
+            'tileSize': 256,
+            'scheme': 'xyz',
+          },
       },
       'layers': <Map<String, Object?>>[
         // 1. Deep Ocean Background
@@ -781,13 +836,21 @@ class Gta6MapStyleBuilder {
             ],
           },
         ),
-        // 7A. True Flat 2D Buildings (sorted by min_height so stepped towers stack cleanly)
+        // 7A-1. Option A 2D Non-Enterable Buildings (BELOW hybrid raster!).
+        // Guarantees a complete offline & pre-stream Option A map (including
+        // 2D buildings) while letting loaded opaque Day/Night raster art render
+        // unobstructed rooftops and (H) helipads with zero brittle flags.
         layerBase(
-          id: Gta6StyleIds.buildings2dFill,
+          id: Gta6StyleIds.buildings2dStandard,
           type: 'fill',
           sourceId: Gta6StyleIds.buildingsSourceId,
           minZoom: 11.8,
           visible: !is3d,
+          filter: const <Object?>[
+            '!=',
+            <Object?>['get', 'enterable'],
+            true,
+          ],
           layout: const <String, Object?>{
             'fill-sort-key': <Object?>[
               'coalesce',
@@ -810,7 +873,7 @@ class Gta6MapStyleBuilder {
           },
         ),
         layerBase(
-          id: Gta6StyleIds.buildings2dOutline,
+          id: Gta6StyleIds.buildings2dStandardOutline,
           type: 'line',
           sourceId: Gta6StyleIds.buildingsSourceId,
           minZoom: 13.0,
@@ -844,6 +907,69 @@ class Gta6MapStyleBuilder {
             ],
           },
         ),
+        // 7A-2. Hybrid In-Game-Quality Day & Night Raster Base Layers.
+        // Both sources live in the immutable style and toggle atomically via
+        // StyleController.batch() with 0ms fade duration (zero flash).
+        if (hasHybridRaster)
+          layerBase(
+            id: Gta6StyleIds.rasterDayLayer,
+            type: 'raster',
+            sourceId: Gta6StyleIds.rasterDaySourceId,
+            visible: theme == Gta6MapTheme.day,
+            paint: const <String, Object?>{
+              'raster-opacity': 1.0,
+              'raster-fade-duration': 0,
+              'raster-resampling': 'linear',
+            },
+          ),
+        if (hasHybridRaster)
+          layerBase(
+            id: Gta6StyleIds.rasterNightLayer,
+            type: 'raster',
+            sourceId: Gta6StyleIds.rasterNightSourceId,
+            visible: theme == Gta6MapTheme.night,
+            paint: const <String, Object?>{
+              'raster-opacity': 1.0,
+              'raster-fade-duration': 0,
+              'raster-resampling': 'linear',
+            },
+          ),
+        // 7A-3. 2D Enterable Building Highlights (ABOVE hybrid raster!).
+        // Balanced translucent slate/steel-blue fill (~0.66) + crisp 1.9px
+        // border makes enterables unmistakable while letting raster roof art
+        // read through cleanly.
+        layerBase(
+          id: Gta6StyleIds.buildings2dEnterable,
+          type: 'fill',
+          sourceId: Gta6StyleIds.buildingsSourceId,
+          minZoom: 11.8,
+          visible: !is3d,
+          filter: const <Object?>[
+            '==',
+            <Object?>['get', 'enterable'],
+            true,
+          ],
+          layout: const <String, Object?>{
+            'fill-sort-key': <Object?>[
+              'coalesce',
+              <Object?>['get', 'min_height'],
+              0,
+            ],
+          },
+          paint: <String, Object?>{
+            'fill-color': Gta6MapPalette.hex(p.buildingEnterable),
+            'fill-opacity': <Object?>[
+              'interpolate',
+              const <Object?>['linear'],
+              const <Object?>['zoom'],
+              11.8,
+              0.0,
+              12.4,
+              hasHybridRaster ? 0.66 : 0.94,
+            ],
+            'fill-antialias': true,
+          },
+        ),
         layerBase(
           id: Gta6StyleIds.buildings2dEnterableOutline,
           type: 'line',
@@ -862,11 +988,11 @@ class Gta6MapStyleBuilder {
               <Object?>['linear'],
               <Object?>['zoom'],
               11.8,
-              0.8,
+              1.1,
               15.5,
-              1.35,
+              1.85,
               18.5,
-              1.65,
+              2.0,
             ],
             'line-opacity': const <Object?>[
               'interpolate',
@@ -875,7 +1001,7 @@ class Gta6MapStyleBuilder {
               11.8,
               0.0,
               12.4,
-              0.88,
+              0.94,
             ],
           },
         ),
@@ -1151,6 +1277,9 @@ class Gta6MapStyleBuilder {
     String? baseUrl,
     String? pmTilesUrl,
     String? sourceLayer,
+    String? hybridRasterBaseUrl,
+    int hybridRasterMinZoom = 9,
+    int hybridRasterMaxZoom = 17,
   }) {
     return jsonEncode(
       buildStyleMap(
@@ -1159,6 +1288,9 @@ class Gta6MapStyleBuilder {
         baseUrl: baseUrl,
         pmTilesUrl: pmTilesUrl,
         sourceLayer: sourceLayer,
+        hybridRasterBaseUrl: hybridRasterBaseUrl,
+        hybridRasterMinZoom: hybridRasterMinZoom,
+        hybridRasterMaxZoom: hybridRasterMaxZoom,
       ),
     );
   }
@@ -1318,20 +1450,39 @@ class Gta6MapStyleBuilder {
       style.layers.get<LineStyleLayer>(Gta6StyleIds.roadHighwayFill)?.color =
           Literal<Color>(p.highwayFill);
 
-      // True flat 2D footprints vs. 3D extrusions
-      final b2dFill =
-          style.layers.get<FillStyleLayer>(Gta6StyleIds.buildings2dFill);
-      if (b2dFill != null) {
-        b2dFill
+      // Hybrid Day & Night raster layers: atomic zero-flash visibility flip
+      final rasterDay =
+          style.layers.get<RasterStyleLayer>(Gta6StyleIds.rasterDayLayer);
+      if (rasterDay != null) {
+        rasterDay.visible = theme == Gta6MapTheme.day;
+      }
+      final rasterNight =
+          style.layers.get<RasterStyleLayer>(Gta6StyleIds.rasterNightLayer);
+      if (rasterNight != null) {
+        rasterNight.visible = theme == Gta6MapTheme.night;
+      }
+
+      // True flat 2D footprints (standard below raster, enterable above) vs. 3D extrusions
+      final b2dStd =
+          style.layers.get<FillStyleLayer>(Gta6StyleIds.buildings2dStandard);
+      if (b2dStd != null) {
+        b2dStd
           ..visible = !is3d
           ..color = buildingColor;
       }
-      final b2dOutline =
-          style.layers.get<LineStyleLayer>(Gta6StyleIds.buildings2dOutline);
-      if (b2dOutline != null) {
-        b2dOutline
+      final b2dStdOutline = style.layers
+          .get<LineStyleLayer>(Gta6StyleIds.buildings2dStandardOutline);
+      if (b2dStdOutline != null) {
+        b2dStdOutline
           ..visible = !is3d
           ..color = Literal<Color>(p.buildingStandardOutline);
+      }
+      final b2dEnt =
+          style.layers.get<FillStyleLayer>(Gta6StyleIds.buildings2dEnterable);
+      if (b2dEnt != null) {
+        b2dEnt
+          ..visible = !is3d
+          ..color = Literal<Color>(p.buildingEnterable);
       }
       final b2dEntOutline = style.layers
           .get<LineStyleLayer>(Gta6StyleIds.buildings2dEnterableOutline);

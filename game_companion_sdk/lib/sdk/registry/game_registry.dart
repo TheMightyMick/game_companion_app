@@ -65,6 +65,14 @@ class GameRegistry {
         vectorLabelsAsset: 'assets/data/leonida_labels.geojson.gz',
         vectorPackBaseUrl:
             'https://themightymick.github.io/gta6-map-tiles/vector',
+        // Milestone 3 hybrid Day/Night 512px WebP tiles (z=9..17, 0.597 m/px)
+        // reprojected from gtadb.org `maps/tiles/6/day` (CC BY 4.0).
+        // Override locally via `--dart-define=GTA6_TILES_BASE_URL=http://localhost:8081`
+        // or disable via `--dart-define=GTA6_TILES_BASE_URL=none`.
+        hybridRasterBaseUrl:
+            'https://themightymick.github.io/gta6-map-tiles/hybrid',
+        hybridRasterMinZoom: 9,
+        hybridRasterMaxZoom: 17,
         // Generously padded Leonida island + Leonida Keys + surrounding waters
         // bounds (widescreen-friendly E-W ocean buffer) so full-island overview
         // frames Mount Kalaga -> Leonida Keys AND all ocean labels (Gulf of
@@ -85,8 +93,8 @@ class GameRegistry {
         vectorAttribution:
             'Map vector data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
         additionalAttributions: [
-          'GTA VI 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
-          'Vector renderer © MapLibre',
+          'GTA VI base tiles, 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+          'Vector & raster renderer © MapLibre',
         ],
         labelsDataFile: 'assets/data/gta6_map_labels.json',
         defaultLayerId: 'day',
@@ -97,7 +105,7 @@ class GameRegistry {
             // Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#2D94B4',
+            backgroundColorHex: '#2F90B0',
             iconKey: 'light_mode',
           ),
           MapLayerConfig(
@@ -105,7 +113,7 @@ class GameRegistry {
             displayName: 'Leonida Night',
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#32396E',
+            backgroundColorHex: '#2F3669',
             iconKey: 'dark_mode',
           ),
           // TODO: Enable gtadb.org `satellite,1` (z=0..7) layer once R2/CDN mirror is hosted.

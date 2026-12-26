@@ -82,6 +82,9 @@ class GameMapConfig {
   final String? vectorBuildingsAsset;
   final String? vectorLabelsAsset;
   final String? vectorPackBaseUrl;
+  final String? hybridRasterBaseUrl;
+  final int hybridRasterMinZoom;
+  final int hybridRasterMaxZoom;
   final double? vectorBoundsMinX;
   final double? vectorBoundsMaxX;
   final double? vectorBoundsMinY;
@@ -113,6 +116,9 @@ class GameMapConfig {
     this.vectorBuildingsAsset,
     this.vectorLabelsAsset,
     this.vectorPackBaseUrl,
+    this.hybridRasterBaseUrl,
+    this.hybridRasterMinZoom = 9,
+    this.hybridRasterMaxZoom = 17,
     this.vectorBoundsMinX,
     this.vectorBoundsMaxX,
     this.vectorBoundsMinY,
@@ -143,6 +149,27 @@ class GameMapConfig {
 
   bool get hasVectorInitialCenter =>
       vectorInitialCenterX != null && vectorInitialCenterY != null;
+
+  /// Resolves the active hybrid raster tile base URL, honoring an optional
+  /// `--dart-define=GTA6_TILES_BASE_URL=...` runtime override.
+  ///
+  /// Passing `none` or `off` disables remote raster tiles cleanly and falls
+  /// back to the bundled Option A offline vector map.
+  String? resolveHybridRasterBaseUrl({String envOverride = ''}) {
+    final trimmedEnv = envOverride.trim();
+    if (trimmedEnv.isNotEmpty) {
+      final lower = trimmedEnv.toLowerCase();
+      if (lower == 'none' || lower == 'off') return null;
+      return trimmedEnv.endsWith('/')
+          ? trimmedEnv.substring(0, trimmedEnv.length - 1)
+          : trimmedEnv;
+    }
+    final configured = hybridRasterBaseUrl?.trim();
+    if (configured == null || configured.isEmpty) return null;
+    return configured.endsWith('/')
+        ? configured.substring(0, configured.length - 1)
+        : configured;
+  }
 
   MapLayerConfig? layerById(String id) {
     for (final layer in layers) {

@@ -39,6 +39,13 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
   static const double _k3dDefaultBearing = -18.0;
   static const double _kMin3dZoom = 13.6;
 
+  /// Compile-time override for local hybrid tile preview or offline mode:
+  ///   `flutter run -d chrome --dart-define=GTA6_TILES_BASE_URL=http://localhost:8081`
+  ///   `flutter run -d chrome --dart-define=GTA6_TILES_BASE_URL=none`
+  static const String _kEnvTilesBaseUrl = String.fromEnvironment(
+    'GTA6_TILES_BASE_URL',
+  );
+
   late final MapStyle _initialStyle;
   late final Future<({String base, String buildings, String labels})>
       _vectorDataFuture;
@@ -68,10 +75,17 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       is3d: _is3d,
       theme: _activeTheme,
     );
+    final mapConfig = widget.request.mapConfig;
+    final hybridRasterBaseUrl = mapConfig.resolveHybridRasterBaseUrl(
+      envOverride: _kEnvTilesBaseUrl,
+    );
     _initialStyle = MapStyle.json(
       Gta6MapStyleBuilder.buildStyleJson(
         theme: _activeTheme,
         is3d: _is3d,
+        hybridRasterBaseUrl: hybridRasterBaseUrl,
+        hybridRasterMinZoom: mapConfig.hybridRasterMinZoom,
+        hybridRasterMaxZoom: mapConfig.hybridRasterMaxZoom,
       ),
     );
     _vectorDataFuture = _loadSplitVectorAssets();
