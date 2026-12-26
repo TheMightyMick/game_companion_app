@@ -8,10 +8,19 @@ class GameMap extends StatefulWidget {
   final String fallbackAsset;
   final String? baseMapAsset;
   final List<Marker> markers;
+
+  /// Optional non-interactive map label markers (e.g. region/district names)
+  /// rendered beneath [markers] so POI pins stay above map text.
+  final List<Marker> labelMarkers;
   final LatLngBounds? bounds;
   final LatLngBounds? imageBounds;
   final LatLngBounds? tileBounds;
   final bool instantaneousTileDisplay;
+
+  /// Optional [FilterQuality] override applied to loaded tiles via
+  /// [TileLayer.tileBuilder] (used for GTA 6 to keep overzooming smooth and
+  /// downscaling mipmapped without altering GTA V's default TileLayer).
+  final FilterQuality? tileFilterQuality;
 
   /// When true, omits [TileLayer.errorImage] so missing/404 sparse edge tiles
   /// stay unready and flutter_map retains loaded lower-zoom ancestor tiles
@@ -43,10 +52,12 @@ class GameMap extends StatefulWidget {
     required this.fallbackAsset,
     this.baseMapAsset,
     required this.markers,
+    this.labelMarkers = const [],
     this.bounds,
     this.imageBounds,
     this.tileBounds,
     this.instantaneousTileDisplay = false,
+    this.tileFilterQuality,
     this.retainAncestorsOnTileError = false,
     this.mapController,
     this.initialCenter = const LatLng(0, 0),
@@ -70,6 +81,36 @@ class _GameMapState extends State<GameMap> {
   // when this GameMap unmounts (e.g. when switching between gta6 and gtav).
   late final TileProvider _ownedTileProvider =
       CancellableNetworkTileProvider(silenceExceptions: true);
+
+  Widget _buildFilteredTile(
+    Widget tileWidget,
+    TileImage tile,
+    FilterQuality filterQuality,
+  ) {
+    final image = tile.imageInfo?.image;
+    if (tile.loadError || image == null) {
+      return tileWidget;
+    }
+    if (tile.animation != null) {
+      return AnimatedBuilder(
+        animation: tile.animation!,
+        builder: (context, child) => RawImage(
+          image: image,
+          fit: BoxFit.fill,
+          filterQuality: filterQuality,
+          isAntiAlias: true,
+          opacity: tile.animation,
+        ),
+      );
+    }
+    return RawImage(
+      image: image,
+      fit: BoxFit.fill,
+      filterQuality: filterQuality,
+      isAntiAlias: true,
+      opacity: tile.opacity == 1 ? null : AlwaysStoppedAnimation(tile.opacity),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,18 +153,35 @@ class _GameMapState extends State<GameMap> {
           tileBounds: widget.tileBounds,
           tileProvider: widget.tileProvider ?? _ownedTileProvider,
           panBuffer: 1,
-          keepBuffer: widget.instantaneousTileDisplay ? 0 : 3,
+          keepBuffer: widget.instantaneousTileDisplay ? 1 : 3,
           tileDisplay: widget.instantaneousTileDisplay
               ? const TileDisplay.instantaneous()
               : const TileDisplay.fadeIn(
                   duration: Duration(milliseconds: 100),
                 ),
+          tileBuilder: widget.tileFilterQuality != null
+              ? (context, tileWidget, tile) => _buildFilteredTile(
+                    tileWidget,
+                    tile,
+                    widget.tileFilterQuality!,
+                  )
+              : null,
           errorImage: widget.retainAncestorsOnTileError
               ? null
               : AssetImage(widget.fallbackAsset),
           errorTileCallback: (tile, error, stackTrace) {},
         ),
-        MarkerLayer(markers: widget.markers),
+        if (widget.labelMarkers.isNotEmpty)
+          IgnorePointer(
+            child: MarkerLayer(
+              key: const Key('game_map_label_layer'),
+              markers: widget.labelMarkers,
+            ),
+          ),
+        MarkerLayer(
+          key: const Key('game_map_marker_layer'),
+          markers: widget.markers,
+        ),
       ],
     );
   }

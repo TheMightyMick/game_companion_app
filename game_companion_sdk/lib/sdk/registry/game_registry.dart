@@ -30,6 +30,7 @@ class GameRegistry {
         'activities',
       ],
       mapConfig: GameMapConfig(
+        engine: MapEngine.mapLibre,
         // Standardized gtadb.org in-game meter grid:
         // x ∈ [-16384, +16384] (east), y ∈ [-16384, +16384] (north),
         // mapW = 32768, mapH = 32768, zeroX = 16384, zeroY = 16384.
@@ -59,7 +60,43 @@ class GameRegistry {
         baseMapBottomY: -10112.0,
         initialCenterX: -3400.0,
         initialCenterY: 800.0,
+        vectorBaseAsset: 'assets/data/leonida_base.geojson.gz',
+        vectorBuildingsAsset: 'assets/data/leonida_buildings.geojson.gz',
+        vectorLabelsAsset: 'assets/data/leonida_labels.geojson.gz',
+        vectorPackBaseUrl:
+            'https://themightymick.github.io/gta6-map-tiles/vector',
+        // Milestone 3 hybrid Day/Night 512px WebP tiles (z=9..17, 0.597 m/px)
+        // reprojected from gtadb.org `maps/tiles/6/day` (CC BY 4.0).
+        // Override locally via `--dart-define=GTA6_TILES_BASE_URL=http://localhost:8081`
+        // or disable via `--dart-define=GTA6_TILES_BASE_URL=none`.
+        hybridRasterBaseUrl:
+            'https://themightymick.github.io/gta6-map-tiles/hybrid',
+        hybridRasterMinZoom: 9,
+        hybridRasterMaxZoom: 17,
+        // Generously padded Leonida island + Leonida Keys + surrounding waters
+        // bounds (widescreen-friendly E-W ocean buffer) so full-island overview
+        // frames Mount Kalaga -> Leonida Keys AND all ocean labels (Gulf of
+        // Leonida, Atlantic Ocean, Leonida Straits) without clipping on mobile
+        // or desktop viewports.
+        vectorBoundsMinX: -19000.0,
+        vectorBoundsMaxX: 12000.0,
+        vectorBoundsMinY: -11600.0,
+        vectorBoundsMaxY: 12000.0,
+        // Initial vector camera centered on Downtown Vice City / Catalan Bay /
+        // Tequesta skyline and Vice Beach.
+        vectorInitialCenterX: -250.0,
+        vectorInitialCenterY: -200.0,
+        vectorInitialZoom: 13.8,
+        vectorMinZoom: 9.2,
+        vectorMaxZoom: 18.5,
         attribution: 'Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+        vectorAttribution:
+            'Map vector data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
+        additionalAttributions: [
+          'GTA VI base tiles, 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+          'Vector & raster renderer © MapLibre',
+        ],
+        labelsDataFile: 'assets/data/gta6_map_labels.json',
         defaultLayerId: 'day',
         layers: [
           MapLayerConfig(
@@ -68,8 +105,16 @@ class GameRegistry {
             // Map tiles © GTA VI Landmarks (map.gtadb.org), CC BY 4.0
             urlTemplate:
                 'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
-            backgroundColorHex: '#3090B0',
-            iconKey: 'terrain',
+            backgroundColorHex: '#2F90B0',
+            iconKey: 'light_mode',
+          ),
+          MapLayerConfig(
+            id: 'night',
+            displayName: 'Leonida Night',
+            urlTemplate:
+                'https://themightymick.github.io/gta6-map-tiles/day/{z}/{y}/{x}.jpg',
+            backgroundColorHex: '#2F3669',
+            iconKey: 'dark_mode',
           ),
           // TODO: Enable gtadb.org `satellite,1` (z=0..7) layer once R2/CDN mirror is hosted.
         ],

@@ -44,15 +44,17 @@ void main() {
         equals(['vehicles', 'weapons', 'clothing', 'styles', 'activities']),
       );
       expect(gta6.mapConfig, isNotNull);
+      expect(gta6.mapConfig!.engine, MapEngine.mapLibre);
       expect(gta6.mapConfig!.calibration.initialZoom, 1.5);
       expect(gta6.mapConfig!.calibration.minZoom, 0.0);
       expect(gta6.mapConfig!.calibration.maxZoom, 7.0);
       expect(gta6.mapConfig!.calibration.minNativeZoom, 2);
       expect(gta6.mapConfig!.calibration.maxNativeZoom, 4);
       expect(gta6.mapConfig!.calibration.panMarginFactor, 0.0);
-      expect(gta6.mapConfig!.layers.length, 1);
+      expect(gta6.mapConfig!.layers.length, 2);
       expect(gta6.mapConfig!.defaultLayerId, 'day');
       expect(gta6.mapConfig!.layers.first.displayName, 'Leonida Day');
+      expect(gta6.mapConfig!.layers.last.displayName, 'Leonida Night');
       expect(gta6.mapConfig!.fallbackAsset, 'assets/maps/fallback_tile.png');
       expect(gta6.poiCategories.length, 5);
       expect(gta6.allPoiSubcategories.length, 15);

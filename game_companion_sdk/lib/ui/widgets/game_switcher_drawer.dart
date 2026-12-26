@@ -13,7 +13,11 @@ class GameSwitcherDrawer extends ConsumerWidget {
     final currentGameId = ref.watch(currentGameIdProvider);
     final games = registry.allGames;
     final attributions = games
-        .map((g) => g.mapConfig?.attribution)
+        .expand((g) => <String?>[
+              g.mapConfig?.attribution,
+              g.mapConfig?.vectorAttribution,
+              ...?g.mapConfig?.additionalAttributions,
+            ])
         .whereType<String>()
         .where((text) => text.isNotEmpty)
         .toSet()

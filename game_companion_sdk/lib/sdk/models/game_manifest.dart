@@ -1,5 +1,14 @@
 enum GameStatus { active, comingSoon }
 
+/// Rendering engine used by [GameMapConfig].
+enum MapEngine {
+  /// Classic raster tile engine backed by `flutter_map` (default, used by GTA V).
+  flutterMap,
+
+  /// GPU-accelerated vector & 3D extrusion engine backed by `maplibre`.
+  mapLibre,
+}
+
 class MapCalibration {
   final double mapSize;
   final double? mapHeight;
@@ -55,6 +64,7 @@ class MapLayerConfig {
 }
 
 class GameMapConfig {
+  final MapEngine engine;
   final MapCalibration calibration;
   final String fallbackAsset;
   final String? baseMapAsset;
@@ -65,10 +75,30 @@ class GameMapConfig {
   final double? initialCenterX;
   final double? initialCenterY;
   final String? attribution;
+  final String? vectorAttribution;
+  final List<String> additionalAttributions;
+  final String? labelsDataFile;
+  final String? vectorBaseAsset;
+  final String? vectorBuildingsAsset;
+  final String? vectorLabelsAsset;
+  final String? vectorPackBaseUrl;
+  final String? hybridRasterBaseUrl;
+  final int hybridRasterMinZoom;
+  final int hybridRasterMaxZoom;
+  final double? vectorBoundsMinX;
+  final double? vectorBoundsMaxX;
+  final double? vectorBoundsMinY;
+  final double? vectorBoundsMaxY;
+  final double? vectorInitialCenterX;
+  final double? vectorInitialCenterY;
+  final double? vectorInitialZoom;
+  final double? vectorMinZoom;
+  final double? vectorMaxZoom;
   final List<MapLayerConfig> layers;
   final String defaultLayerId;
 
   const GameMapConfig({
+    this.engine = MapEngine.flutterMap,
     required this.calibration,
     this.fallbackAsset = 'assets/maps/fallback_tile.png',
     this.baseMapAsset,
@@ -79,6 +109,25 @@ class GameMapConfig {
     this.initialCenterX,
     this.initialCenterY,
     this.attribution,
+    this.vectorAttribution,
+    this.additionalAttributions = const [],
+    this.labelsDataFile,
+    this.vectorBaseAsset,
+    this.vectorBuildingsAsset,
+    this.vectorLabelsAsset,
+    this.vectorPackBaseUrl,
+    this.hybridRasterBaseUrl,
+    this.hybridRasterMinZoom = 9,
+    this.hybridRasterMaxZoom = 17,
+    this.vectorBoundsMinX,
+    this.vectorBoundsMaxX,
+    this.vectorBoundsMinY,
+    this.vectorBoundsMaxY,
+    this.vectorInitialCenterX,
+    this.vectorInitialCenterY,
+    this.vectorInitialZoom,
+    this.vectorMinZoom,
+    this.vectorMaxZoom,
     this.layers = const [],
     this.defaultLayerId = 'road',
   });
@@ -89,8 +138,38 @@ class GameMapConfig {
       baseMapRightX != null &&
       baseMapBottomY != null;
 
+  bool get hasVectorBounds =>
+      vectorBoundsMinX != null &&
+      vectorBoundsMaxX != null &&
+      vectorBoundsMinY != null &&
+      vectorBoundsMaxY != null;
+
   bool get hasInitialCenter =>
       initialCenterX != null && initialCenterY != null;
+
+  bool get hasVectorInitialCenter =>
+      vectorInitialCenterX != null && vectorInitialCenterY != null;
+
+  /// Resolves the active hybrid raster tile base URL, honoring an optional
+  /// `--dart-define=GTA6_TILES_BASE_URL=...` runtime override.
+  ///
+  /// Passing `none` or `off` disables remote raster tiles cleanly and falls
+  /// back to the bundled Option A offline vector map.
+  String? resolveHybridRasterBaseUrl({String envOverride = ''}) {
+    final trimmedEnv = envOverride.trim();
+    if (trimmedEnv.isNotEmpty) {
+      final lower = trimmedEnv.toLowerCase();
+      if (lower == 'none' || lower == 'off') return null;
+      return trimmedEnv.endsWith('/')
+          ? trimmedEnv.substring(0, trimmedEnv.length - 1)
+          : trimmedEnv;
+    }
+    final configured = hybridRasterBaseUrl?.trim();
+    if (configured == null || configured.isEmpty) return null;
+    return configured.endsWith('/')
+        ? configured.substring(0, configured.length - 1)
+        : configured;
+  }
 
   MapLayerConfig? layerById(String id) {
     for (final layer in layers) {

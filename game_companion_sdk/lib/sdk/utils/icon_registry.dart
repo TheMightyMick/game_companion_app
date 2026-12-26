@@ -86,6 +86,7 @@ class IconRegistry {
     'map': Icons.map,
     'satellite_alt': Icons.satellite_alt,
     'layers': Icons.layers,
+    'light_mode': Icons.light_mode,
     'dark_mode': Icons.dark_mode,
 
     // CustomPin Picker & Aliases
