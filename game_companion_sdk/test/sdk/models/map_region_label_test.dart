@@ -99,9 +99,15 @@ void main() {
         }
       }
 
-      // Ensure gta6_map_pois.json remains strictly empty and decoupled from labels.
+      // Ensure gta6_map_pois.json remains decoupled from region labels (no region label IDs).
       final poisRaw = File('assets/data/gta6_map_pois.json').readAsStringSync().trim();
-      expect(poisRaw, '[]');
+      final poisDecoded = (json.decode(poisRaw) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      expect(poisDecoded, isNotEmpty);
+      final labelIds = labels.map((l) => l.id).toSet();
+      for (final poi in poisDecoded) {
+        expect(labelIds.contains(poi['id']), isFalse);
+      }
     });
   });
 }

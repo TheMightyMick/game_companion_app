@@ -5,7 +5,7 @@
     "category": "Styles",
     "subCategory": "Hairstyles",
     "stats": {
-      "Cleanliness": 0.90,
+      "Cleanliness": 0.9,
       "Cut Type": "Razor Taper"
     },
     "description": "Crisp barbershop fade with textured top volume and razor-sharp hairline detailing popular across downtown Vice City.",
@@ -13,10 +13,10 @@
     "price": 180,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_salon_starfish",
+    "relatedPoiId": "haircut-008",
     "locationPoiIds": [
-      "vc_salon_starfish",
-      "pg_barber_docks"
+      "haircut-008",
+      "haircut-017"
     ],
     "spawnLocations": [
       "Herr Kutz Starfish Salon (Vice City)",
@@ -46,10 +46,10 @@
     "price": 240,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_salon_starfish",
+    "relatedPoiId": "haircut-008",
     "locationPoiIds": [
-      "vc_salon_starfish",
-      "pg_barber_docks"
+      "haircut-008",
+      "haircut-017"
     ],
     "spawnLocations": [
       "Herr Kutz Starfish Salon (Vice City)",
@@ -79,10 +79,10 @@
     "price": 120,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_barber_docks",
+    "relatedPoiId": "haircut-017",
     "locationPoiIds": [
-      "pg_barber_docks",
-      "vc_salon_starfish"
+      "haircut-017",
+      "haircut-008"
     ],
     "spawnLocations": [
       "Portside Clipper & Grooming (Port Gellhorn)",
@@ -112,10 +112,10 @@
     "price": 85,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_salon_starfish",
+    "relatedPoiId": "haircut-008",
     "locationPoiIds": [
-      "vc_salon_starfish",
-      "pg_barber_docks"
+      "haircut-008",
+      "haircut-017"
     ],
     "spawnLocations": [
       "Herr Kutz Starfish Salon (Vice City)",
@@ -145,10 +145,10 @@
     "price": 210,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_salon_starfish",
+    "relatedPoiId": "haircut-008",
     "locationPoiIds": [
-      "vc_salon_starfish",
-      "pg_barber_docks"
+      "haircut-008",
+      "haircut-017"
     ],
     "spawnLocations": [
       "Herr Kutz Starfish Salon (Vice City)",
@@ -178,9 +178,9 @@
     "price": 160,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_salon_starfish",
+    "relatedPoiId": "haircut-008",
     "locationPoiIds": [
-      "vc_salon_starfish"
+      "haircut-008"
     ],
     "spawnLocations": [
       "Herr Kutz Starfish Salon (Vice City)"
@@ -209,10 +209,10 @@
     "price": 1450,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_tattoo_wynwood",
+    "relatedPoiId": "tattoo-006",
     "locationPoiIds": [
-      "vc_tattoo_wynwood",
-      "pg_tattoo_harbor"
+      "tattoo-006",
+      "tattoo-011"
     ],
     "spawnLocations": [
       "Wynwood Neon Ink (Vice City)",
@@ -242,10 +242,10 @@
     "price": 1800,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_tattoo_harbor",
+    "relatedPoiId": "tattoo-011",
     "locationPoiIds": [
-      "pg_tattoo_harbor",
-      "vc_tattoo_wynwood"
+      "tattoo-011",
+      "tattoo-006"
     ],
     "spawnLocations": [
       "Anchor & Gator Tattoo Co. (Port Gellhorn)",

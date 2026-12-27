@@ -117,6 +117,17 @@ class UserDataSerializer {
     return getNote(raw, poiId)?.isNotEmpty ?? false;
   }
 
+  /// Return the set of all POI IDs that currently have a non-empty personal note.
+  static Set<String> getNotedPoiIds(String? raw) {
+    final data = parseRaw(raw);
+    final notes = (data['personalNotes'] as Map<String, dynamic>?) ?? {};
+    return {
+      for (final entry in notes.entries)
+        if (entry.value is String && (entry.value as String).isNotEmpty)
+          entry.key,
+    };
+  }
+
   // -----------------------------------------------------------------------
   // Legacy Migration
   // -----------------------------------------------------------------------

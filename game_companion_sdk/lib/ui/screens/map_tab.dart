@@ -52,6 +52,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
       );
   late final AnimationController _shakeController;
   String? _shakingPoiId;
+  String? _deepLinkedPoiId;
   int _shakeSequence = 0;
 
   @override
@@ -307,6 +308,12 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
       }
     });
 
+    if (target.poiId != null) {
+      setState(() {
+        _deepLinkedPoiId = target.poiId;
+      });
+    }
+
     if (target.poiId != null && target.shakeAndOpenCard) {
       _triggerMarkerShakeAndInfoCard(target.poiId!);
     } else if (target.poiId != null) {
@@ -414,6 +421,15 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
         _handleTargetMapPosition(next);
       }
     });
+    // When the user explicitly turns Hide Found ON, clear any lingering
+    // deep-link visibility override so collected markers actually hide.
+    ref.listen<bool>(hideCollectedPinsProvider, (previous, next) {
+      if (next && _deepLinkedPoiId != null && mounted) {
+        setState(() {
+          _deepLinkedPoiId = null;
+        });
+      }
+    });
 
     if (_shakingPoiId != null && !_isMapTabActive()) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -443,6 +459,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     final completionSummary = ref.watch(mapCompletionSummaryProvider);
     final customPins = ref.watch(customPinsProvider);
     final showCustomPins = ref.watch(showCustomPinsProvider);
+    final notedPoiIds = ref.watch(notedPoiIdsProvider);
     final regionLabels =
         ref.watch(mapRegionLabelsProvider).valueOrNull ?? const [];
     final vectorSurfaceBuilder = ref.watch(vectorMapSurfaceBuilderProvider);
@@ -511,10 +528,16 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
         data: (pois) {
           final filteredPois = pois.where((poi) {
             final isCollected = collectedState.contains(poi.id);
-            if (hideCollected && isCollected && _shakingPoiId != poi.id) {
+            // Refinement #6: Active deep-link / shaking target stays visible
+            // even when Hide Found is ON or its category filter is OFF; an
+            // explicit Hide Found toggle clears _deepLinkedPoiId so collected
+            // pins hide cleanly when requested.
+            final isForceVisible =
+                _shakingPoiId == poi.id || _deepLinkedPoiId == poi.id;
+            if (hideCollected && isCollected && !isForceVisible) {
               return false;
             }
-            final isTargeted = _shakingPoiId == poi.id ||
+            final isTargeted = isForceVisible ||
                 highlightedPoi?.id == poi.id ||
                 selectedPoi?.id == poi.id;
             return isTargeted || filterState.isSubcategoryEnabled(poi.subCategory);
@@ -534,138 +557,176 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
             (a, b) => getMarkerSortPriority(a).compareTo(getMarkerSortPriority(b)),
           );
 
-          final poiVectorItems = <VectorMapMarkerItem>[];
-          final poiMarkers = filteredPois.map((poi) {
-            final isCollected = collectedState.contains(poi.id);
-            final isSelected = selectedPoi?.id == poi.id;
-            final isHighlighted = highlightedPoi?.id == poi.id;
-            final isSelectedOrHighlighted = isSelected || isHighlighted;
-            final isShaking = _shakingPoiId == poi.id;
-            final style = getPoiStyle(poi, manifest: manifest);
+          final poiById = <String, MapPointOfInterest>{
+            for (final p in pois) p.id: p,
+          };
+          final pinById = <String, CustomPin>{
+            for (final pin in customPins) pin.id: pin,
+          };
 
-            final markerColor = style.color;
-            final markerIcon = style.icon;
-            final markerSize = isCompactHighZoom
-                ? (isSelectedOrHighlighted ? 42.0 : 32.0)
-                : (isSelectedOrHighlighted ? 50.0 : 40.0);
-            final iconSize = isCompactHighZoom
-                ? (isSelectedOrHighlighted ? 22.0 : 18.0)
-                : (isSelectedOrHighlighted ? 26.0 : 22.0);
+          final vectorPois = isMapLibreEngine
+              ? filteredPois.map((poi) {
+                  final style = getPoiStyle(poi, manifest: manifest);
+                  return VectorMapPoiData(
+                    id: poi.id,
+                    name: poi.name,
+                    category: poi.category,
+                    subCategory: poi.subCategory,
+                    gameX: poi.gameX,
+                    gameY: poi.gameY,
+                    color: style.color,
+                    icon: style.icon,
+                    isCollected: collectedState.contains(poi.id),
+                    isSelected: selectedPoi?.id == poi.id,
+                    isHighlighted: highlightedPoi?.id == poi.id,
+                    isShaking: _shakingPoiId == poi.id,
+                    hasPersonalNote: notedPoiIds.contains(poi.id),
+                  );
+                }).toList(growable: false)
+              : const <VectorMapPoiData>[];
 
-            final markerChild = GestureDetector(
-              key: Key('map_marker_${poi.id}'),
-              onTap: () {
-                _cancelShake();
-                ref.read(selectedPoiProvider.notifier).state = poi;
-                if (ref.read(highlightedPoiProvider)?.id != poi.id) {
-                  ref.read(highlightedPoiProvider.notifier).state = null;
-                }
-                _showPoiDetails(context, ref, poi);
-              },
-              child: Opacity(
-                opacity: isCollected ? 0.35 : 1.0,
-                child: Stack(
-                  alignment: Alignment.topRight,
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: markerColor,
-                        shape: BoxShape.circle,
-                        boxShadow: isSelectedOrHighlighted
-                            ? [
-                                BoxShadow(
-                                  color: markerColor.withValues(alpha: 0.85),
-                                  blurRadius: isHighlighted ? 14 : 12,
-                                  spreadRadius: isHighlighted ? 4 : 3,
-                                ),
-                                BoxShadow(
-                                  color: Colors.white.withValues(
-                                      alpha: isHighlighted ? 0.75 : 0.5),
-                                  blurRadius: 6,
-                                  spreadRadius: isHighlighted ? 2 : 1,
-                                ),
-                              ]
-                            : null,
-                        border: isSelectedOrHighlighted
-                            ? Border.all(color: Colors.white, width: 3)
-                            : null,
-                      ),
-                      child: Center(
-                        child: isShaking
-                            ? _ShakingMarkerIcon(
-                                key: Key('shaking_marker_icon_${poi.id}'),
-                                icon: markerIcon,
-                                color: Colors.white,
-                                size: iconSize,
-                                animation: _shakeController,
-                              )
-                            : Icon(
-                                markerIcon,
-                                color: Colors.white,
-                                size: iconSize,
+          final vectorCustomPins = (isMapLibreEngine && showCustomPins)
+              ? customPins
+                  .map(
+                    (pin) => VectorMapCustomPinData(
+                      id: pin.id,
+                      title: pin.title,
+                      gameX: pin.gameX,
+                      gameY: pin.gameY,
+                      iconKey: pin.iconKey,
+                      colorHex: pin.colorHex,
+                      icon: IconRegistry.resolve(pin.iconKey),
+                      color: IconRegistry.parseHexColor(pin.colorHex),
+                    ),
+                  )
+                  .toList(growable: false)
+              : const <VectorMapCustomPinData>[];
+
+          // Flutter Marker widgets are built ONLY for the flutter_map engine
+          // (GTA V), avoiding O(N) widget allocation on the GPU MapLibre path.
+          final poiMarkers = isMapLibreEngine
+              ? const <Marker>[]
+              : filteredPois.map((poi) {
+                  final isCollected = collectedState.contains(poi.id);
+                  final isSelected = selectedPoi?.id == poi.id;
+                  final isHighlighted = highlightedPoi?.id == poi.id;
+                  final isSelectedOrHighlighted = isSelected || isHighlighted;
+                  final isShaking = _shakingPoiId == poi.id;
+                  final style = getPoiStyle(poi, manifest: manifest);
+
+                  final markerColor = style.color;
+                  final markerIcon = style.icon;
+                  final markerSize = isCompactHighZoom
+                      ? (isSelectedOrHighlighted ? 42.0 : 32.0)
+                      : (isSelectedOrHighlighted ? 50.0 : 40.0);
+                  final iconSize = isCompactHighZoom
+                      ? (isSelectedOrHighlighted ? 22.0 : 18.0)
+                      : (isSelectedOrHighlighted ? 26.0 : 22.0);
+
+                  final markerChild = GestureDetector(
+                    key: Key('map_marker_${poi.id}'),
+                    onTap: () {
+                      _cancelShake();
+                      ref.read(selectedPoiProvider.notifier).state = poi;
+                      if (ref.read(highlightedPoiProvider)?.id != poi.id) {
+                        ref.read(highlightedPoiProvider.notifier).state = null;
+                      }
+                      _showPoiDetails(context, ref, poi);
+                    },
+                    child: Opacity(
+                      opacity: isCollected ? 0.35 : 1.0,
+                      child: Stack(
+                        alignment: Alignment.topRight,
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              color: markerColor,
+                              shape: BoxShape.circle,
+                              boxShadow: isSelectedOrHighlighted
+                                  ? [
+                                      BoxShadow(
+                                        color: markerColor.withValues(alpha: 0.85),
+                                        blurRadius: isHighlighted ? 14 : 12,
+                                        spreadRadius: isHighlighted ? 4 : 3,
+                                      ),
+                                      BoxShadow(
+                                        color: Colors.white.withValues(
+                                            alpha: isHighlighted ? 0.75 : 0.5),
+                                        blurRadius: 6,
+                                        spreadRadius: isHighlighted ? 2 : 1,
+                                      ),
+                                    ]
+                                  : null,
+                              border: isSelectedOrHighlighted
+                                  ? Border.all(color: Colors.white, width: 3)
+                                  : null,
+                            ),
+                            child: Center(
+                              child: isShaking
+                                  ? _ShakingMarkerIcon(
+                                      key: Key('shaking_marker_icon_${poi.id}'),
+                                      icon: markerIcon,
+                                      color: Colors.white,
+                                      size: iconSize,
+                                      animation: _shakeController,
+                                    )
+                                  : Icon(
+                                      markerIcon,
+                                      color: Colors.white,
+                                      size: iconSize,
+                                    ),
+                            ),
+                          ),
+                          if (isCollected)
+                            Container(
+                              decoration: const BoxDecoration(
+                                color: Colors.green,
+                                shape: BoxShape.circle,
                               ),
+                              padding: const EdgeInsets.all(2),
+                              child: const Icon(
+                                Icons.check,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          // Note indicator badge
+                          if (notedPoiIds.contains(poi.id) ||
+                              ref.read(personalNoteProvider(poi.id)) != null)
+                            Positioned(
+                              top: -2,
+                              right: -2,
+                              child: Container(
+                                key: Key('poi_note_indicator_${poi.id}'),
+                                decoration: const BoxDecoration(
+                                  color: Colors.amber,
+                                  shape: BoxShape.circle,
+                                ),
+                                padding: const EdgeInsets.all(1),
+                                child: const Icon(
+                                  Icons.note_alt_outlined,
+                                  size: 10,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (isCollected)
-                      Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.green,
-                          shape: BoxShape.circle,
-                        ),
-                        padding: const EdgeInsets.all(2),
-                        child: const Icon(
-                          Icons.check,
-                          size: 14,
-                          color: Colors.white,
-                        ),
-                      ),
-                    // Note indicator badge
-                    if (ref.read(personalNoteProvider(poi.id)) != null)
-                      Positioned(
-                        top: -2,
-                        right: -2,
-                        child: Container(
-                          key: Key('poi_note_indicator_${poi.id}'),
-                          decoration: const BoxDecoration(
-                            color: Colors.amber,
-                            shape: BoxShape.circle,
-                          ),
-                          padding: const EdgeInsets.all(1),
-                          child: const Icon(
-                            Icons.note_alt_outlined,
-                            size: 10,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
+                  );
 
-            poiVectorItems.add(
-              VectorMapMarkerItem(
-                id: poi.id,
-                gameX: poi.gameX,
-                gameY: poi.gameY,
-                size: markerSize,
-                child: markerChild,
-              ),
-            );
+                  return Marker(
+                    point: inGameToMapCoordsForGame(poi.gameX, poi.gameY, calibration),
+                    width: markerSize,
+                    height: markerSize,
+                    child: markerChild,
+                  );
+                }).toList();
 
-            return Marker(
-              point: inGameToMapCoordsForGame(poi.gameX, poi.gameY, calibration),
-              width: markerSize,
-              height: markerSize,
-              child: markerChild,
-            );
-          }).toList();
-
-          // Custom pin markers
+          // Custom pin markers (flutter_map path only)
           final customPinSize = isCompactHighZoom ? 36.0 : 48.0;
           final customPinIconSize = isCompactHighZoom ? 18.0 : 22.0;
-          final customPinVectorItems = <VectorMapMarkerItem>[];
-          final customPinMarkers = showCustomPins
+          final customPinMarkers = (!isMapLibreEngine && showCustomPins)
               ? customPins.map((pin) {
                   final mapPos = inGameToMapCoordsForGame(
                     pin.gameX,
@@ -683,15 +744,6 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       iconSize: customPinIconSize,
                     ),
                   );
-                  customPinVectorItems.add(
-                    VectorMapMarkerItem(
-                      id: 'pin_${pin.id}',
-                      gameX: pin.gameX,
-                      gameY: pin.gameY,
-                      size: customPinSize,
-                      child: pinChild,
-                    ),
-                  );
                   return Marker(
                     point: mapPos,
                     width: customPinSize,
@@ -699,7 +751,7 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                     child: pinChild,
                   );
                 }).toList()
-              : <Marker>[];
+              : const <Marker>[];
 
           final labelMarkers = !isMapLibreEngine && currentGameId == 'gta6'
               ? visibleLabelsForZoom(regionLabels, currentZoom)
@@ -732,12 +784,54 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                     projection: GameCoordinateProjection.gta6,
                     theme: vectorTheme,
                     is3d: is3dMode,
-                    markers: [...poiVectorItems, ...customPinVectorItems],
+                    pois: vectorPois,
+                    customPins: vectorCustomPins,
+                    manifest: manifest,
                     onControllerReady: (controller) {
                       _vectorControllers[currentGameId] = controller;
                     },
                     onCameraChanged: (camera) {
                       _syncVectorCameraState(currentGameId, camera, mapConfig);
+                    },
+                    onPoiTap: (poiId) {
+                      final poi = poiById[poiId];
+                      if (poi == null) return;
+                      _cancelShake();
+                      ref.read(selectedPoiProvider.notifier).state = poi;
+                      if (ref.read(highlightedPoiProvider)?.id != poi.id) {
+                        ref.read(highlightedPoiProvider.notifier).state = null;
+                      }
+                      _showPoiDetails(context, ref, poi);
+                    },
+                    onCustomPinTap: (pinId) {
+                      final pin = pinById[pinId];
+                      if (pin == null) return;
+                      _cancelShake();
+                      _showCustomPinDetails(context, ref, pin);
+                    },
+                    onStackedPoisTap: (poiIds) {
+                      final stacked = [
+                        for (final id in poiIds)
+                          if (poiById[id] != null) poiById[id]!,
+                      ];
+                      if (stacked.isEmpty) return;
+                      _cancelShake();
+                      if (stacked.length == 1) {
+                        final poi = stacked.first;
+                        ref.read(selectedPoiProvider.notifier).state = poi;
+                        _showPoiDetails(context, ref, poi);
+                        return;
+                      }
+                      _showStackedPoisPickerSheet(context, ref, stacked);
+                    },
+                    onLongPressGameCoords: (gameX, gameY) {
+                      _cancelShake();
+                      _showAddCustomPinDialog(
+                        context,
+                        ref,
+                        initialGameX: gameX,
+                        initialGameY: gameY,
+                      );
                     },
                     onTapGameCoords: (gameX, gameY) {
                       if (kDebugMode) {
@@ -749,6 +843,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                         );
                       }
                       _cancelShake();
+                      if (_deepLinkedPoiId != null && mounted) {
+                        setState(() {
+                          _deepLinkedPoiId = null;
+                        });
+                      }
                       if (ref.read(selectedPoiProvider) != null) {
                         ref.read(selectedPoiProvider.notifier).state = null;
                       }
@@ -2152,7 +2251,131 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     );
   }
 
-  void _showAddCustomPinDialog(BuildContext context, WidgetRef ref) {
+  void _showStackedPoisPickerSheet(
+    BuildContext context,
+    WidgetRef ref,
+    List<MapPointOfInterest> stackedPois,
+  ) {
+    final hostContext = mounted ? this.context : context;
+    final hostRef = this.ref;
+    _dismissActiveSnackBar(hostContext);
+
+    showModalBottomSheet(
+      context: hostContext,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return Consumer(
+          builder: (context, ref, child) {
+            final manifest = ref.watch(activeGameManifestProvider);
+            final collectedIds = ref.watch(collectionTrackerProvider);
+            return SafeArea(
+              top: false,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.55,
+                ),
+                child: Column(
+                  key: const Key('stacked_pois_picker_sheet'),
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${stackedPois.length} Locations Here',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(ctx),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: stackedPois.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final poi = stackedPois[index];
+                          final style = getPoiStyle(poi, manifest: manifest);
+                          final isCollected = collectedIds.contains(poi.id);
+                          return ListTile(
+                            key: Key('stacked_poi_option_${poi.id}'),
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  style.color.withValues(alpha: isCollected ? 0.35 : 0.9),
+                              child: Icon(
+                                style.icon,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(
+                              poi.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                decoration: isCollected
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            subtitle: Text(
+                              poi.region != null && poi.region!.isNotEmpty
+                                  ? '${style.label} • ${poi.region}'
+                                  : style.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: isCollected
+                                ? const Icon(
+                                    Icons.check_circle,
+                                    color: Colors.green,
+                                    size: 20,
+                                  )
+                                : const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              hostRef.read(selectedPoiProvider.notifier).state =
+                                  poi;
+                              if (hostRef.read(highlightedPoiProvider)?.id !=
+                                  poi.id) {
+                                hostRef
+                                    .read(highlightedPoiProvider.notifier)
+                                    .state = null;
+                              }
+                              _showPoiDetails(hostContext, hostRef, poi);
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _showAddCustomPinDialog(
+    BuildContext context,
+    WidgetRef ref, {
+    double? initialGameX,
+    double? initialGameY,
+  }) {
     final pinNotifier = ref.read(customPinsProvider.notifier);
 
     final titleCtrl = TextEditingController();
@@ -2163,8 +2386,8 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     showDialog(
       context: context,
       builder: (ctx) {
-        return Consumer(
-          builder: (context, ref, child) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
             return AlertDialog(
               title: const Text('Add Custom Pin'),
               content: SingleChildScrollView(
@@ -2194,7 +2417,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       spacing: 8,
                       children: [
                         for (final hex in _kPinColors)
-                          _buildColorOption(hex, selectedColorHex, (h) => selectedColorHex = h),
+                          _buildColorOption(
+                            hex,
+                            selectedColorHex,
+                            (h) => setDialogState(() => selectedColorHex = h),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -2204,7 +2431,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       spacing: 8,
                       children: [
                         for (final key in IconRegistry.customPinIconKeys)
-                          _buildIconOption(key, selectedIconKey, (k) => selectedIconKey = k),
+                          _buildIconOption(
+                            key,
+                            selectedIconKey,
+                            (k) => setDialogState(() => selectedIconKey = k),
+                          ),
                       ],
                     ),
                   ],
@@ -2230,29 +2461,33 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                     final mapConfig = manifest?.mapConfig;
                     final calibration =
                         mapConfig?.calibration ?? kGtavMapCalibration;
-                    double dropX = mapConfig?.vectorInitialCenterX ??
+                    double dropX = initialGameX ??
+                        mapConfig?.vectorInitialCenterX ??
                         (calibration.leftX + calibration.worldWidth / 2);
-                    double dropY = mapConfig?.vectorInitialCenterY ??
+                    double dropY = initialGameY ??
+                        mapConfig?.vectorInitialCenterY ??
                         (calibration.topY - calibration.worldHeight / 2);
-                    if (ref.read(effectiveMapEngineProvider) ==
-                        MapEngine.mapLibre) {
-                      final vecCam = _vectorControllers[gameId]?.currentCamera;
-                      if (vecCam != null) {
-                        dropX = vecCam.gameX;
-                        dropY = vecCam.gameY;
-                      }
-                    } else {
-                      try {
-                        final center = _mapController.camera.center;
-                        final gameCoords = mapToInGameCoordsForGame(
-                          center,
-                          calibration,
-                          clampToWorld: true,
-                        );
-                        dropX = gameCoords.gameX;
-                        dropY = gameCoords.gameY;
-                      } catch (_) {
-                        // MapController not yet attached; use calibrated world center
+                    if (initialGameX == null || initialGameY == null) {
+                      if (ref.read(effectiveMapEngineProvider) ==
+                          MapEngine.mapLibre) {
+                        final vecCam = _vectorControllers[gameId]?.currentCamera;
+                        if (vecCam != null) {
+                          dropX = vecCam.gameX;
+                          dropY = vecCam.gameY;
+                        }
+                      } else {
+                        try {
+                          final center = _mapController.camera.center;
+                          final gameCoords = mapToInGameCoordsForGame(
+                            center,
+                            calibration,
+                            clampToWorld: true,
+                          );
+                          dropX = gameCoords.gameX;
+                          dropY = gameCoords.gameY;
+                        } catch (_) {
+                          // MapController not yet attached; use calibrated world center
+                        }
                       }
                     }
                     await pinNotifier.addPin(CustomPin(
@@ -2431,8 +2666,8 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
     showDialog(
       context: context,
       builder: (ctx) {
-        return Consumer(
-          builder: (context, ref, child) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
             return AlertDialog(
               title: const Text('Edit Custom Pin'),
               content: SingleChildScrollView(
@@ -2462,7 +2697,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       spacing: 8,
                       children: [
                         for (final hex in _kPinColors)
-                          _buildColorOption(hex, selectedColorHex, (h) => selectedColorHex = h),
+                          _buildColorOption(
+                            hex,
+                            selectedColorHex,
+                            (h) => setDialogState(() => selectedColorHex = h),
+                          ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -2472,7 +2711,11 @@ class _MapTabState extends ConsumerState<MapTab> with SingleTickerProviderStateM
                       spacing: 8,
                       children: [
                         for (final key in IconRegistry.customPinIconKeys)
-                          _buildIconOption(key, selectedIconKey, (k) => selectedIconKey = k),
+                          _buildIconOption(
+                            key,
+                            selectedIconKey,
+                            (k) => setDialogState(() => selectedIconKey = k),
+                          ),
                       ],
                     ),
                   ],
@@ -2639,17 +2882,17 @@ class _PoiNoteWidget extends StatelessWidget {
   }
 }
 
-class _PoiNoteStateful extends StatefulWidget {
+class _PoiNoteStateful extends ConsumerStatefulWidget {
   final String poiId;
   final WidgetRef ref;
 
-  const _PoiNoteStateful({super.key, required this.poiId, required this.ref});
+  const _PoiNoteStateful({required this.poiId, required this.ref});
 
   @override
-  State<_PoiNoteStateful> createState() => _PoiNoteStatefulState();
+  ConsumerState<_PoiNoteStateful> createState() => _PoiNoteStatefulState();
 }
 
-class _PoiNoteStatefulState extends State<_PoiNoteStateful> {
+class _PoiNoteStatefulState extends ConsumerState<_PoiNoteStateful> {
   late TextEditingController _controller;
 
   @override
@@ -2677,7 +2920,8 @@ class _PoiNoteStatefulState extends State<_PoiNoteStateful> {
 
   @override
   Widget build(BuildContext context) {
-    final hasNote = widget.ref.read(personalNoteProvider(widget.poiId)) != null;
+    final savedNote = ref.watch(personalNoteProvider(widget.poiId));
+    final hasNote = savedNote != null && savedNote.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2732,6 +2976,7 @@ class _PoiNoteStatefulState extends State<_PoiNoteStateful> {
                 icon: const Icon(Icons.delete_outline, size: 18),
                 label: const Text('Delete'),
                 onPressed: () {
+                  _controller.clear();
                   widget.ref.read(personalNoteProvider(widget.poiId).notifier).delete();
                 },
               ),

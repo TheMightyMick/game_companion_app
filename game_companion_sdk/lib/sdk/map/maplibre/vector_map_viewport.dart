@@ -45,7 +45,115 @@ class VectorMapCameraState {
   }
 }
 
-/// Engine-agnostic marker descriptor placed at native `(gameX, gameY)` coords.
+/// Lightweight, immutable GPU POI descriptor passed to MapLibre's native
+/// GeoJSON source & symbol layers (zero Flutter widget overhead per POI).
+@immutable
+class VectorMapPoiData {
+  final String id;
+  final String name;
+  final String category;
+  final String subCategory;
+  final double gameX;
+  final double gameY;
+  final Color color;
+  final IconData icon;
+  final bool isCollected;
+  final bool isSelected;
+  final bool isHighlighted;
+  final bool isShaking;
+  final bool hasPersonalNote;
+
+  const VectorMapPoiData({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.subCategory,
+    required this.gameX,
+    required this.gameY,
+    required this.color,
+    required this.icon,
+    this.isCollected = false,
+    this.isSelected = false,
+    this.isHighlighted = false,
+    this.isShaking = false,
+    this.hasPersonalNote = false,
+  });
+
+  bool get isFeatured => isSelected || isHighlighted || isShaking;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VectorMapPoiData &&
+          id == other.id &&
+          subCategory == other.subCategory &&
+          gameX == other.gameX &&
+          gameY == other.gameY &&
+          color == other.color &&
+          icon == other.icon &&
+          isCollected == other.isCollected &&
+          isSelected == other.isSelected &&
+          isHighlighted == other.isHighlighted &&
+          isShaking == other.isShaking &&
+          hasPersonalNote == other.hasPersonalNote;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        subCategory,
+        gameX,
+        gameY,
+        color,
+        icon,
+        isCollected,
+        isSelected,
+        isHighlighted,
+        isShaking,
+        hasPersonalNote,
+      );
+}
+
+/// Lightweight, immutable GPU custom user pin descriptor passed to MapLibre's
+/// dedicated unclustered custom-pin layer.
+@immutable
+class VectorMapCustomPinData {
+  final String id;
+  final String title;
+  final double gameX;
+  final double gameY;
+  final String iconKey;
+  final String colorHex;
+  final IconData icon;
+  final Color color;
+
+  const VectorMapCustomPinData({
+    required this.id,
+    required this.title,
+    required this.gameX,
+    required this.gameY,
+    required this.iconKey,
+    required this.colorHex,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VectorMapCustomPinData &&
+          id == other.id &&
+          title == other.title &&
+          gameX == other.gameX &&
+          gameY == other.gameY &&
+          iconKey == other.iconKey &&
+          colorHex == other.colorHex;
+
+  @override
+  int get hashCode => Object.hash(id, title, gameX, gameY, iconKey, colorHex);
+}
+
+/// Legacy widget-backed marker descriptor retained strictly for headless test
+/// surfaces or custom callers that inspect Flutter widget overlays.
 @immutable
 class VectorMapMarkerItem {
   final String id;
@@ -99,10 +207,37 @@ class VectorMapSurfaceRequest {
   final GameCoordinateProjection projection;
   final Gta6MapTheme theme;
   final bool is3d;
+
+  /// GPU-native POI descriptors rendered inside MapLibre (zero WidgetLayer).
+  final List<VectorMapPoiData> pois;
+
+  /// GPU-native custom user pins rendered on the unclustered top pin layer.
+  final List<VectorMapCustomPinData> customPins;
+
+  /// Optional legacy widget overlays (unused by production [MapLibreGameMap]).
   final List<VectorMapMarkerItem> markers;
+
+  /// Active manifest for pre-registering all game subcategory sprites at boot.
+  final GameManifest? manifest;
+
   final ValueChanged<VectorMapViewportController>? onControllerReady;
   final ValueChanged<VectorMapCameraState>? onCameraChanged;
+
+  /// Invoked when the user taps empty map space (clears active POI selection).
   final void Function(double gameX, double gameY)? onTapGameCoords;
+
+  /// Invoked when the user long-presses on the map to create a custom pin.
+  final void Function(double gameX, double gameY)? onLongPressGameCoords;
+
+  /// Invoked when a single GPU POI marker (or selected POI) is tapped.
+  final ValueChanged<String>? onPoiTap;
+
+  /// Invoked when a GPU custom user pin is tapped.
+  final ValueChanged<String>? onCustomPinTap;
+
+  /// Invoked when tapping a cluster at max zoom that contains 2+ stacked POIs
+  /// at identical/unbreakable coordinates so the UI can show a compact picker.
+  final ValueChanged<List<String>>? onStackedPoisTap;
 
   const VectorMapSurfaceRequest({
     required this.gameId,
@@ -110,10 +245,17 @@ class VectorMapSurfaceRequest {
     required this.projection,
     required this.theme,
     required this.is3d,
-    required this.markers,
+    this.pois = const [],
+    this.customPins = const [],
+    this.markers = const [],
+    this.manifest,
     this.onControllerReady,
     this.onCameraChanged,
     this.onTapGameCoords,
+    this.onLongPressGameCoords,
+    this.onPoiTap,
+    this.onCustomPinTap,
+    this.onStackedPoisTap,
   });
 
   double get initialCenterX =>

@@ -94,6 +94,7 @@ class GameRegistry {
             'Map vector data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
         additionalAttributions: [
           'GTA VI base tiles, 3D landmarks & labels © GTA VI Landmarks (map.gtadb.org), CC BY 4.0',
+          'GTA VI POI & collectible data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
           'Vector & raster renderer © MapLibre',
         ],
         labelsDataFile: 'assets/data/gta6_map_labels.json',
