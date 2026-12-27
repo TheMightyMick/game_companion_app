@@ -16,6 +16,11 @@ abstract final class Gta6StyleIds {
   static const String buildingsSourceId = 'gta6_buildings_source';
   static const String labelsSourceId = 'gta6_labels_source';
 
+  // Milestone 4 GPU-native POI, cluster, selection & custom-pin sources.
+  static const String poisSourceId = 'gta6_pois_source';
+  static const String customPinsSourceId = 'gta6_custom_pins_source';
+  static const String poiSelectedSourceId = 'gta6_poi_selected_source';
+
   // Hybrid high-DPI Day & Night raster tile sources (reprojected from gtadb.org)
   static const String rasterDaySourceId = 'gta6_raster_day_source';
   static const String rasterNightSourceId = 'gta6_raster_night_source';
@@ -75,6 +80,20 @@ abstract final class Gta6StyleIds {
   static const String cityLabels = 'gta6_city_labels';
   static const String neighborhoodLabels = 'gta6_neighborhood_labels';
 
+  // Milestone 4 GPU-native POI clustering, individual markers, custom pins & selection
+  static const String poiClustersHalo = 'gta6_poi_clusters_halo';
+  static const String poiClustersCircle = 'gta6_poi_clusters_circle';
+  static const String poiClustersCount = 'gta6_poi_clusters_count';
+  static const String poiUnclusteredSymbol = 'gta6_poi_unclustered_symbol';
+  static const String customPinsSymbol = 'gta6_custom_pins_symbol';
+  static const String poiSelectedHalo = 'gta6_poi_selected_halo';
+  static const String poiSelectedSymbol = 'gta6_poi_selected_symbol';
+
+  /// Clustering configuration for `gta6_pois_source`.
+  static const int poiClusterRadius = 46;
+  static const int poiClusterMaxZoom = 15;
+  static const int poiClusterMinPoints = 2;
+
   /// Verified public MapLibre PBF glyph server.
   static const String glyphsUrl =
       'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
@@ -126,6 +145,15 @@ class Gta6MapPalette {
   final Color waterLabelText;
   final Color waterLabelHalo;
 
+  // Milestone 4 WCAG AA (>= 4.5:1) cluster bubble & selection tokens
+  final Color clusterTier1Fill;
+  final Color clusterTier2Fill;
+  final Color clusterTier3Fill;
+  final Color clusterTier4Fill;
+  final Color clusterStroke;
+  final Color clusterHalo;
+  final Color clusterText;
+
   final Color lightColor;
   final List<num> lightPosition;
   final double lightIntensity;
@@ -165,6 +193,13 @@ class Gta6MapPalette {
     required this.neighborhoodLabelHalo,
     required this.waterLabelText,
     required this.waterLabelHalo,
+    required this.clusterTier1Fill,
+    required this.clusterTier2Fill,
+    required this.clusterTier3Fill,
+    required this.clusterTier4Fill,
+    required this.clusterStroke,
+    required this.clusterHalo,
+    required this.clusterText,
     required this.lightColor,
     required this.lightPosition,
     required this.lightIntensity,
@@ -212,6 +247,13 @@ class Gta6MapPalette {
     neighborhoodLabelHalo: Color(0xFF1A2B3B),
     waterLabelText: Color(0xFFBBEBF9),
     waterLabelHalo: Color(0xFF1A566E),
+    clusterTier1Fill: Color(0xFF1E40AF),
+    clusterTier2Fill: Color(0xFF0F766E),
+    clusterTier3Fill: Color(0xFFC2410C),
+    clusterTier4Fill: Color(0xFFB91C1C),
+    clusterStroke: Color(0xFFFFFFFF),
+    clusterHalo: Color(0xFF1E3A8A),
+    clusterText: Color(0xFFFFFFFF),
     lightColor: Color(0xFFFAF6EE),
     lightPosition: <num>[1.3, 210, 38],
     lightIntensity: 0.36,
@@ -258,6 +300,13 @@ class Gta6MapPalette {
     neighborhoodLabelHalo: Color(0xFF11162B),
     waterLabelText: Color(0xFF8AA6DE),
     waterLabelHalo: Color(0xFF1A214A),
+    clusterTier1Fill: Color(0xFF1D4ED8),
+    clusterTier2Fill: Color(0xFF0F766E),
+    clusterTier3Fill: Color(0xFFC2410C),
+    clusterTier4Fill: Color(0xFFBE123C),
+    clusterStroke: Color(0xFFE2E8F0),
+    clusterHalo: Color(0xFF60A5FA),
+    clusterText: Color(0xFFFFFFFF),
     lightColor: Color(0xFFC4DAFF),
     lightPosition: <num>[1.3, 218, 40],
     lightIntensity: 0.42,
@@ -442,6 +491,27 @@ class Gta6MapStyleBuilder {
         Gta6StyleIds.baseSourceId: geoJsonSourceSpec('leonida_base.geojson', maxZoom: 16),
         Gta6StyleIds.buildingsSourceId: geoJsonSourceSpec('leonida_buildings.geojson', maxZoom: 16),
         Gta6StyleIds.labelsSourceId: geoJsonSourceSpec('leonida_labels.geojson', maxZoom: 14),
+        Gta6StyleIds.poisSourceId: const <String, Object?>{
+          'type': 'geojson',
+          'data': _emptyFc,
+          'maxzoom': 18,
+          'cluster': true,
+          'clusterRadius': Gta6StyleIds.poiClusterRadius,
+          'clusterMaxZoom': Gta6StyleIds.poiClusterMaxZoom,
+          'clusterMinPoints': Gta6StyleIds.poiClusterMinPoints,
+        },
+        Gta6StyleIds.customPinsSourceId: const <String, Object?>{
+          'type': 'geojson',
+          'data': _emptyFc,
+          'maxzoom': 18,
+          'cluster': false,
+        },
+        Gta6StyleIds.poiSelectedSourceId: const <String, Object?>{
+          'type': 'geojson',
+          'data': _emptyFc,
+          'maxzoom': 18,
+          'cluster': false,
+        },
         if (hasHybridRaster)
           Gta6StyleIds.rasterDaySourceId: <String, Object?>{
             'type': 'raster',
@@ -1266,6 +1336,176 @@ class Gta6MapStyleBuilder {
             ],
           },
         ),
+        // 9. Milestone 4 GPU-Native POI Clusters, Individual Markers, Custom Pins & Selected Highlight
+        // Strictly ABOVE 3D buildings and vector labels with viewport-aligned billboards.
+        layerBase(
+          id: Gta6StyleIds.poiClustersHalo,
+          type: 'circle',
+          sourceId: Gta6StyleIds.poisSourceId,
+          filter: const <Object?>['has', 'point_count'],
+          paint: <String, Object?>{
+            'circle-color': Gta6MapPalette.hex(p.clusterHalo),
+            'circle-radius': const <Object?>[
+              'step',
+              <Object?>['get', 'point_count'],
+              22.0,
+              10,
+              26.0,
+              50,
+              30.0,
+              200,
+              34.0,
+            ],
+            'circle-opacity': theme == Gta6MapTheme.night ? 0.28 : 0.22,
+            'circle-blur': 0.55,
+            'circle-pitch-alignment': 'viewport',
+            'circle-pitch-scale': 'viewport',
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.poiClustersCircle,
+          type: 'circle',
+          sourceId: Gta6StyleIds.poisSourceId,
+          filter: const <Object?>['has', 'point_count'],
+          paint: <String, Object?>{
+            'circle-color': <Object?>[
+              'step',
+              const <Object?>['get', 'point_count'],
+              Gta6MapPalette.hex(p.clusterTier1Fill),
+              10,
+              Gta6MapPalette.hex(p.clusterTier2Fill),
+              50,
+              Gta6MapPalette.hex(p.clusterTier3Fill),
+              200,
+              Gta6MapPalette.hex(p.clusterTier4Fill),
+            ],
+            'circle-radius': const <Object?>[
+              'step',
+              <Object?>['get', 'point_count'],
+              17.0,
+              10,
+              21.0,
+              50,
+              25.0,
+              200,
+              29.0,
+            ],
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': Gta6MapPalette.hex(p.clusterStroke),
+            'circle-stroke-opacity': 0.96,
+            'circle-pitch-alignment': 'viewport',
+            'circle-pitch-scale': 'viewport',
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.poiClustersCount,
+          type: 'symbol',
+          sourceId: Gta6StyleIds.poisSourceId,
+          filter: const <Object?>['has', 'point_count'],
+          layout: const <String, Object?>{
+            'text-field': <Object?>['get', 'point_count_abbreviated'],
+            'text-font': Gta6StyleIds.cityFontStack,
+            'text-size': <Object?>[
+              'step',
+              <Object?>['get', 'point_count'],
+              12.5,
+              50,
+              13.5,
+              200,
+              14.5,
+            ],
+            'text-allow-overlap': true,
+            'text-ignore-placement': true,
+            'text-pitch-alignment': 'viewport',
+            'text-rotation-alignment': 'viewport',
+          },
+          paint: <String, Object?>{
+            'text-color': Gta6MapPalette.hex(p.clusterText),
+            'text-halo-color': '#0B1220',
+            'text-halo-width': 0.8,
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.poiUnclusteredSymbol,
+          type: 'symbol',
+          sourceId: Gta6StyleIds.poisSourceId,
+          filter: const <Object?>['!', <Object?>['has', 'point_count']],
+          layout: const <String, Object?>{
+            'symbol-sort-key': <Object?>['coalesce', <Object?>['get', 'sortKey'], 1],
+            'icon-image': <Object?>['get', 'iconId'],
+            'icon-size': <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              9.2,
+              0.78,
+              14.0,
+              0.92,
+              16.5,
+              0.84,
+              18.5,
+              0.80,
+            ],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-pitch-alignment': 'viewport',
+            'icon-rotation-alignment': 'viewport',
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.customPinsSymbol,
+          type: 'symbol',
+          sourceId: Gta6StyleIds.customPinsSourceId,
+          layout: const <String, Object?>{
+            'icon-image': <Object?>['get', 'iconId'],
+            'icon-anchor': 'bottom',
+            'icon-size': <Object?>[
+              'interpolate',
+              <Object?>['linear'],
+              <Object?>['zoom'],
+              9.2,
+              0.85,
+              14.5,
+              0.96,
+              18.5,
+              0.92,
+            ],
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-pitch-alignment': 'viewport',
+            'icon-rotation-alignment': 'viewport',
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.poiSelectedHalo,
+          type: 'circle',
+          sourceId: Gta6StyleIds.poiSelectedSourceId,
+          paint: const <String, Object?>{
+            'circle-color': <Object?>[
+              'coalesce',
+              <Object?>['get', 'accentColor'],
+              '#FFFFFF',
+            ],
+            'circle-radius': 28.0,
+            'circle-opacity': 0.36,
+            'circle-blur': 0.55,
+            'circle-pitch-alignment': 'viewport',
+            'circle-pitch-scale': 'viewport',
+          },
+        ),
+        layerBase(
+          id: Gta6StyleIds.poiSelectedSymbol,
+          type: 'symbol',
+          sourceId: Gta6StyleIds.poiSelectedSourceId,
+          layout: const <String, Object?>{
+            'icon-image': <Object?>['get', 'iconId'],
+            'icon-size': 1.0,
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            'icon-pitch-alignment': 'viewport',
+            'icon-rotation-alignment': 'viewport',
+          },
+        ),
       ],
     };
   }
@@ -1565,6 +1805,35 @@ class Gta6MapStyleBuilder {
             landColor: p.neighborhoodLabelHalo,
             waterColor: p.waterLabelHalo,
           );
+      }
+
+      // Milestone 4 cluster bubbles adapt atomically to Day vs Night with zero flash
+      final clusterHalo =
+          style.layers.get<CircleStyleLayer>(Gta6StyleIds.poiClustersHalo);
+      if (clusterHalo != null) {
+        clusterHalo
+          ..color = Literal<Color>(p.clusterHalo)
+          ..opacity = Literal<num>(theme == Gta6MapTheme.night ? 0.28 : 0.22);
+      }
+      final clusterCircle =
+          style.layers.get<CircleStyleLayer>(Gta6StyleIds.poiClustersCircle);
+      if (clusterCircle != null) {
+        clusterCircle
+          ..color = Expression.step<Color>(
+            Expression.get('point_count').asNumber(),
+            Literal<Color>(p.clusterTier1Fill),
+            <num, Expression<Color>>{
+              10: Literal<Color>(p.clusterTier2Fill),
+              50: Literal<Color>(p.clusterTier3Fill),
+              200: Literal<Color>(p.clusterTier4Fill),
+            },
+          )
+          ..strokeColor = Literal<Color>(p.clusterStroke);
+      }
+      final clusterCount =
+          style.layers.get<SymbolStyleLayer>(Gta6StyleIds.poiClustersCount);
+      if (clusterCount != null) {
+        clusterCount.textColor = Literal<Color>(p.clusterText);
       }
     });
   }

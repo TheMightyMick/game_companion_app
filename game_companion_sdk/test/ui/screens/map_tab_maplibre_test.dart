@@ -154,10 +154,36 @@ class _FakeVectorMapSurfaceState extends State<_FakeVectorMapSurface> {
     return GestureDetector(
       key: const Key('fake_maplibre_canvas'),
       onTap: () => widget.request.onTapGameCoords?.call(2180.5, -1415.2),
+      onLongPress: () =>
+          widget.request.onLongPressGameCoords?.call(1234.5, -567.8),
       child: ColoredBox(
         color: Gta6MapPalette.forTheme(widget.request.theme).ocean,
         child: Stack(
           children: [
+            for (final poi in widget.request.pois)
+              Positioned(
+                left: 16,
+                top: 16,
+                width: 40,
+                height: 40,
+                child: GestureDetector(
+                  key: Key('map_marker_${poi.id}'),
+                  onTap: () => widget.request.onPoiTap?.call(poi.id),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            for (final pin in widget.request.customPins)
+              Positioned(
+                left: 64,
+                top: 16,
+                width: 40,
+                height: 40,
+                child: GestureDetector(
+                  key: ValueKey<String>('custom_pin_marker_${pin.id}'),
+                  onTap: () => widget.request.onCustomPinTap?.call(pin.id),
+                  child: const SizedBox.expand(),
+                ),
+              ),
             for (final marker in widget.request.markers)
               Positioned(
                 left: 16,
@@ -408,9 +434,171 @@ void main() {
         findsOneWidget,
       );
       expect(
+        find.text(
+          'GTA VI POI & collectible data © Open GTA 6 Map (fbritoferreira/gta6), CC BY 4.0',
+        ),
+        findsOneWidget,
+      );
+      expect(
         find.text('Vector & raster renderer © MapLibre'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'Milestone 4 GPU POI bridge handles completion toggle, Hide Found, deep-link visibility override, stacked picker, note parity & long-press custom pins',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
+      VectorMapSurfaceRequest? latestRequest;
+      final gta6Cal = GameRegistry().getGame('gta6')!.mapConfig!.calibration;
+
+      final shopPoi = MapPointOfInterest(
+        id: 'vc_shop_1',
+        name: 'Ocean Drive Boutique',
+        category: 'shops_customization',
+        subCategory: 'clothing_stores',
+        gameX: 900.0,
+        gameY: -500.0,
+        description: 'Clothing store in Vice Beach.',
+        isCollectable: false,
+        region: 'Vice Beach',
+      );
+      final collectiblePoi = MapPointOfInterest(
+        id: 'vc_pkg_1',
+        name: 'Hidden Package #001',
+        category: 'collectibles_secrets',
+        subCategory: 'collectibles',
+        gameX: 900.0,
+        gameY: -500.0,
+        description: 'Stacked collectible hidden behind the boutique.',
+        isCollectable: true,
+        region: 'Vice Beach',
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          currentGameIdProvider.overrideWith((ref) => 'gta6'),
+          sharedPreferencesProvider.overrideWith((ref) => prefs),
+          poiProvider.overrideWith((ref) => Future.value([shopPoi, collectiblePoi])),
+          mapPoiProvider
+              .overrideWith((ref) => Future.value([shopPoi, collectiblePoi])),
+          wikiItemsProvider.overrideWith((ref) => Future.value([])),
+          vectorMapSurfaceBuilderProvider.overrideWithValue(
+            (context, request) {
+              latestRequest = request;
+              return _FakeVectorMapSurface(request: request);
+            },
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: Scaffold(body: MapTab())),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Default filters: clothing_stores ON, collectibles OFF
+      expect(latestRequest, isNotNull);
+      expect(latestRequest!.pois.map((p) => p.id), ['vc_shop_1']);
+      expect(find.text('0/1 Found (0%)'), findsOneWidget);
+
+      // Enable collectibles -> both POIs appear in GPU source
+      container.read(mapFilterProvider.notifier).enableSubcategory('collectibles');
+      await tester.pump();
+      expect(
+        latestRequest!.pois.map((p) => p.id),
+        containsAll(['vc_shop_1', 'vc_pkg_1']),
+      );
+
+      // Tap GPU POI via callback -> opens detail sheet, mark collected -> updates telemetry & GPU found state
+      latestRequest!.onPoiTap?.call('vc_pkg_1');
+      await tester.pumpAndSettle();
+      expect(find.text('Hidden Package #001'), findsOneWidget);
+      await tester.tap(find.text('Mark as Collected'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1/1 Found (100%)'), findsOneWidget);
+      expect(
+        latestRequest!.pois.firstWhere((p) => p.id == 'vc_pkg_1').isCollected,
+        isTrue,
+      );
+
+      // Clear selection & enable Hide Found -> collected POI disappears from GPU source
+      latestRequest!.onTapGameCoords?.call(0, 0);
+      await tester.pump();
+      container.read(hideCollectedPinsProvider.notifier).state = true;
+      await tester.pump();
+      expect(latestRequest!.pois.any((p) => p.id == 'vc_pkg_1'), isFalse);
+
+      // Disable collectibles category too, then deep-link to the hidden collected POI via TargetMapPosition
+      // Refinement #6: targeted POI MUST still appear in GPU selected source!
+      container.read(mapFilterProvider.notifier).toggleSubcategory('collectibles');
+      await tester.pump();
+      container.read(targetMapPositionProvider.notifier).state =
+          TargetMapPosition(
+        position: inGameToMapCoordsForGame(900.0, -500.0, gta6Cal),
+        zoom: 5.0,
+        poiId: 'vc_pkg_1',
+        shakeAndOpenCard: false,
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        latestRequest!.pois.any((p) => p.id == 'vc_pkg_1' && p.isSelected),
+        isTrue,
+      );
+
+      // Stacked cluster picker (Refinement #4): invoking onStackedPoisTap opens picker and selects chosen leaf
+      latestRequest!.onStackedPoisTap?.call(['vc_shop_1', 'vc_pkg_1']);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('stacked_pois_picker_sheet')), findsOneWidget);
+      expect(find.text('2 Locations Here'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('stacked_poi_option_vc_shop_1')));
+      await tester.pumpAndSettle();
+      expect(container.read(selectedPoiProvider)?.id, 'vc_shop_1');
+      expect(find.text('Ocean Drive Boutique'), findsOneWidget);
+
+      // Save a personal note -> unselected POI keeps hasPersonalNote=true (Refinement #3)
+      await tester.enterText(
+        find.byKey(const Key('poi_note_text_field')),
+        'Check VIP jackets here',
+      );
+      await tester.tap(find.byKey(const Key('poi_note_save_button')));
+      await tester.pumpAndSettle();
+      Navigator.of(tester.element(find.text('Ocean Drive Boutique'))).pop();
+      await tester.pumpAndSettle();
+      latestRequest!.onTapGameCoords?.call(0, 0);
+      await tester.pump();
+      final notedShop =
+          latestRequest!.pois.firstWhere((p) => p.id == 'vc_shop_1');
+      expect(notedShop.isSelected, isFalse);
+      expect(notedShop.hasPersonalNote, isTrue);
+
+      // Long-press creates a Custom Pin at exact long-pressed (gameX, gameY), then tapping it opens details
+      latestRequest!.onLongPressGameCoords?.call(1234.5, -567.8);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Secret Jetty');
+      await tester.tap(find.byKey(const Key('add_pin_save_button')));
+      await tester.pumpAndSettle();
+
+      expect(latestRequest!.customPins.length, 1);
+      final createdPin = latestRequest!.customPins.first;
+      expect(createdPin.title, 'Secret Jetty');
+      expect(createdPin.gameX, closeTo(1234.5, 1e-2));
+      expect(createdPin.gameY, closeTo(-567.8, 1e-2));
+
+      latestRequest!.onCustomPinTap?.call(createdPin.id);
+      await tester.pumpAndSettle();
+      expect(find.text('Edit Pin'), findsOneWidget);
+      expect(find.text('Delete Pin'), findsOneWidget);
     },
   );
 }

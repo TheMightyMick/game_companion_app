@@ -287,10 +287,26 @@ void main() {
 
   group('[F3] Dynamic Game-Scoped POI Loading & Hierarchical Filtering', () {
     testWidgets(
-      '[F3] MapTab handles empty bundled gta6_map_pois.json cleanly and renders telemetry for fixture POIs',
+      '[F3] MapTab loads bundled CC BY 4.0 gta6_map_pois.json cleanly and handles empty OTA override without crash',
       (WidgetTester tester) async {
-        // 1. Empty bundled gta6_map_pois.json must render 0/0 telemetry without NaN/crash.
-        final emptyContainer = await pumpCompanionApp(tester);
+        // 1. Bundled CC BY 4.0 gta6_map_pois.json renders real collectable telemetry cleanly.
+        final seedPois = (await readSeedJson('assets/data/gta6_map_pois.json')
+                as List<dynamic>)
+            .cast<Map<String, dynamic>>();
+        final bundledCollectables =
+            seedPois.where((item) => item['isCollectable'] == true).length;
+        expect(bundledCollectables, greaterThan(1000));
+
+        final bundledContainer = await pumpCompanionApp(tester);
+        expect(bundledContainer.read(currentGameIdProvider), equals('gta6'));
+        expect(find.text('0/$bundledCollectables Found (0%)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // 2. Empty OTA POI override must still render 0/0 telemetry without NaN/crash.
+        final emptyContainer = await pumpCompanionApp(
+          tester,
+          initialPrefs: gta6PoiFixturePrefs(const []),
+        );
         expect(emptyContainer.read(currentGameIdProvider), equals('gta6'));
         expect(find.text('0/0 Found (0%)'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -302,7 +318,7 @@ void main() {
         expect(find.text('0 of 0 items collected'), findsOneWidget);
         await closeTopModal(tester);
 
-        // 2. With isolated GTA VI POI fixtures, telemetry reflects collectable count.
+        // 3. With isolated GTA VI POI fixtures, telemetry reflects collectable count.
         final container = await pumpCompanionApp(
           tester,
           initialPrefs: gta6PoiFixturePrefs(),

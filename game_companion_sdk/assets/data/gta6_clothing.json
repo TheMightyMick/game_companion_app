@@ -14,10 +14,10 @@
     "price": 420,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_ocean_drive",
+    "relatedPoiId": "clothing-019",
     "locationPoiIds": [
-      "vc_clothing_ocean_drive",
-      "lk_clothing_key_largo"
+      "clothing-019",
+      "clothing-043"
     ],
     "spawnLocations": [
       "Sands & Silk Boutique (Ocean Drive)",
@@ -48,10 +48,10 @@
     "price": 195,
     "currency": "USD",
     "region": "Leonida Keys",
-    "relatedPoiId": "lk_clothing_key_largo",
+    "relatedPoiId": "clothing-043",
     "locationPoiIds": [
-      "lk_clothing_key_largo",
-      "vc_clothing_ocean_drive"
+      "clothing-043",
+      "clothing-019"
     ],
     "spawnLocations": [
       "Conch Republic Outfitter (Leonida Keys)",
@@ -82,10 +82,10 @@
     "price": 310,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_ocean_drive",
+    "relatedPoiId": "clothing-019",
     "locationPoiIds": [
-      "vc_clothing_ocean_drive",
-      "vc_clothing_didier"
+      "clothing-019",
+      "clothing-057"
     ],
     "spawnLocations": [
       "Sands & Silk Boutique (Ocean Drive)",
@@ -116,10 +116,10 @@
     "price": 265,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_ocean_drive",
+    "relatedPoiId": "clothing-019",
     "locationPoiIds": [
-      "vc_clothing_ocean_drive",
-      "lk_clothing_key_largo"
+      "clothing-019",
+      "clothing-043"
     ],
     "spawnLocations": [
       "Sands & Silk Boutique (Ocean Drive)",
@@ -150,9 +150,9 @@
     "price": 2450,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_didier",
+    "relatedPoiId": "clothing-057",
     "locationPoiIds": [
-      "vc_clothing_didier"
+      "clothing-057"
     ],
     "spawnLocations": [
       "Didier Sachs Starfish Plaza"
@@ -182,10 +182,10 @@
     "price": 2900,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_didier",
+    "relatedPoiId": "clothing-057",
     "locationPoiIds": [
-      "vc_clothing_didier",
-      "vc_clothing_ocean_drive"
+      "clothing-057",
+      "clothing-019"
     ],
     "spawnLocations": [
       "Didier Sachs Starfish Plaza",
@@ -216,10 +216,10 @@
     "price": 1350,
     "currency": "USD",
     "region": "Leonida Keys",
-    "relatedPoiId": "lk_clothing_key_largo",
+    "relatedPoiId": "clothing-043",
     "locationPoiIds": [
-      "lk_clothing_key_largo",
-      "vc_clothing_didier"
+      "clothing-043",
+      "clothing-057"
     ],
     "spawnLocations": [
       "Conch Republic Outfitter (Leonida Keys)",
@@ -250,11 +250,11 @@
     "price": 680,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_clothing_didier",
+    "relatedPoiId": "clothing-057",
     "locationPoiIds": [
-      "vc_clothing_didier",
-      "vc_clothing_ocean_drive",
-      "lk_clothing_key_largo"
+      "clothing-057",
+      "clothing-019",
+      "clothing-043"
     ],
     "spawnLocations": [
       "Didier Sachs Starfish Plaza",

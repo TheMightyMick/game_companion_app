@@ -209,10 +209,11 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // Default is gta6: bundled gta6_map_pois.json is currently empty ([])
+      // Default is gta6: bundled gta6_map_pois.json contains verified CC BY 4.0 Leonida POIs
       final gta6Pois = await container.read(poiProvider.future);
-      expect(gta6Pois, isEmpty);
-      expect(await container.read(mapPoiProvider.future), isEmpty);
+      expect(gta6Pois, isNotEmpty);
+      expect(await container.read(mapPoiProvider.future), equals(gta6Pois));
+      expect(gta6Pois.any((p) => p.id == 'stunt_jump_01'), isFalse);
 
       // Switch to gtav -> loads bundled gtav_map_pois.json
       container.read(currentGameIdProvider.notifier).state = 'gtav';

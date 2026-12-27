@@ -15,10 +15,10 @@
     "price": 3200,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown",
-      "amb_gunshop_heartland"
+      "ammu-nation-017",
+      "ammu-nation-024"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice",
@@ -31,7 +31,11 @@
     "metadata": {
       "caliber": "9x19mm",
       "magazineSize": 12,
-      "attachments": ["Suppressor", "Extended Clip", "Flashlight"]
+      "attachments": [
+        "Suppressor",
+        "Extended Clip",
+        "Flashlight"
+      ]
     }
   },
   {
@@ -50,10 +54,10 @@
     "price": 8900,
     "currency": "USD",
     "region": "Ambrosia",
-    "relatedPoiId": "amb_gunshop_heartland",
+    "relatedPoiId": "ammu-nation-024",
     "locationPoiIds": [
-      "amb_gunshop_heartland",
-      "vc_ammu_downtown"
+      "ammu-nation-024",
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Ambrosia Sporting & Surplus",
@@ -66,7 +70,10 @@
     "metadata": {
       "caliber": ".44 Magnum",
       "magazineSize": 6,
-      "attachments": ["Holographic Sight", "Heavy Barrel"]
+      "attachments": [
+        "Holographic Sight",
+        "Heavy Barrel"
+      ]
     }
   },
   {
@@ -85,9 +92,9 @@
     "price": 11500,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown"
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice"
@@ -99,7 +106,11 @@
     "metadata": {
       "caliber": "9x19mm",
       "magazineSize": 30,
-      "attachments": ["Red Dot Sight", "Suppressor", "Grip"]
+      "attachments": [
+        "Red Dot Sight",
+        "Suppressor",
+        "Grip"
+      ]
     }
   },
   {
@@ -118,10 +129,10 @@
     "price": 14800,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown",
-      "amb_gunshop_heartland"
+      "ammu-nation-017",
+      "ammu-nation-024"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice",
@@ -134,7 +145,11 @@
     "metadata": {
       "caliber": "4.6x30mm",
       "magazineSize": 40,
-      "attachments": ["Drum Magazine", "Suppressor", "Scope"]
+      "attachments": [
+        "Drum Magazine",
+        "Suppressor",
+        "Scope"
+      ]
     }
   },
   {
@@ -153,10 +168,10 @@
     "price": 5400,
     "currency": "USD",
     "region": "Ambrosia",
-    "relatedPoiId": "amb_gunshop_heartland",
+    "relatedPoiId": "ammu-nation-024",
     "locationPoiIds": [
-      "amb_gunshop_heartland",
-      "vc_ammu_downtown"
+      "ammu-nation-024",
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Ambrosia Sporting & Surplus",
@@ -169,7 +184,10 @@
     "metadata": {
       "caliber": "12 Gauge",
       "magazineSize": 8,
-      "attachments": ["Flashlight", "Slug Shells"]
+      "attachments": [
+        "Flashlight",
+        "Slug Shells"
+      ]
     }
   },
   {
@@ -188,9 +206,9 @@
     "price": 16200,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown"
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice"
@@ -202,7 +220,10 @@
     "metadata": {
       "caliber": "12 Gauge",
       "magazineSize": 10,
-      "attachments": ["Extended Tube", "Grip"]
+      "attachments": [
+        "Extended Tube",
+        "Grip"
+      ]
     }
   },
   {
@@ -221,10 +242,10 @@
     "price": 24500,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown",
-      "amb_gunshop_heartland"
+      "ammu-nation-017",
+      "ammu-nation-024"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice",
@@ -237,7 +258,11 @@
     "metadata": {
       "caliber": "5.56x45mm",
       "magazineSize": 30,
-      "attachments": ["ACOG Scope", "Suppressor", "Angled Grip"]
+      "attachments": [
+        "ACOG Scope",
+        "Suppressor",
+        "Angled Grip"
+      ]
     }
   },
   {
@@ -256,10 +281,10 @@
     "price": 42000,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_pickup_heavy_sniper",
+    "relatedPoiId": "weapon-spawn-011",
     "locationPoiIds": [
-      "pg_pickup_heavy_sniper",
-      "vc_ammu_downtown"
+      "weapon-spawn-011",
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Cargo Crane #3 Catwalk (Port Gellhorn)",
@@ -272,7 +297,10 @@
     "metadata": {
       "caliber": ".338 Lapua",
       "magazineSize": 5,
-      "attachments": ["Thermal Scope", "Muzzle Brake"]
+      "attachments": [
+        "Thermal Scope",
+        "Muzzle Brake"
+      ]
     }
   },
   {
@@ -291,9 +319,9 @@
     "price": 55000,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_ammu_downtown",
+    "relatedPoiId": "ammu-nation-017",
     "locationPoiIds": [
-      "vc_ammu_downtown"
+      "ammu-nation-017"
     ],
     "spawnLocations": [
       "Ammu-Nation Downtown Vice (Unlocked after Act II)"
@@ -305,7 +333,10 @@
     "metadata": {
       "caliber": "40mm HE",
       "magazineSize": 1,
-      "attachments": ["Smoke Shells", "HE Frag"]
+      "attachments": [
+        "Smoke Shells",
+        "HE Frag"
+      ]
     }
   },
   {
@@ -316,7 +347,7 @@
     "stats": {
       "Damage": 0.55,
       "Fire Rate": 0.52,
-      "Accuracy": 0.90,
+      "Accuracy": 0.9,
       "Range": 0.12
     },
     "description": "Full-tang carbon-steel brush machete balanced for silent close-range takedowns and backcountry survival.",
@@ -324,10 +355,10 @@
     "price": 850,
     "currency": "USD",
     "region": "Mount Kalaga National Park",
-    "relatedPoiId": "mk_pickup_machete",
+    "relatedPoiId": "weapon-spawn-067",
     "locationPoiIds": [
-      "mk_pickup_machete",
-      "amb_gunshop_heartland"
+      "weapon-spawn-067",
+      "ammu-nation-024"
     ],
     "spawnLocations": [
       "Mount Kalaga Ranger Cabin",

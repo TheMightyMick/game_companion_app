@@ -6,21 +6,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:maplibre/maplibre.dart';
 import 'gta6_map_style.dart';
+import 'gta6_poi_geojson_builder.dart';
+import 'gta6_poi_sprite_generator.dart';
 import 'vector_map_viewport.dart';
 
 /// Production GPU-accelerated MapLibre widget for GTA 6 (`MapEngine.mapLibre`).
 ///
-/// Architecture & zero-GC loading pipeline:
+/// Architecture & zero-GC 60 fps pipeline:
 /// - Builds a lightweight immutable [MapStyle.json] shell **once** at mount
 ///   (with empty placeholder sources) so [MapOptions.style] never changes
-///   identity across Day ↔ Night or 2D ↔ 3D toggles — guaranteeing **zero
-///   style reload and zero flash**.
-/// - Loads three split `.geojson.gz` assets (`leonida_base`,
-///   `leonida_buildings`, `leonida_labels`) in parallel, decompresses them
-///   straight to raw UTF-8 strings via [GZipDecoder], and streams them directly
-///   into MapLibre's native/WASM GeoJSON parser via
-///   [StyleSources.updateGeoJsonData] with **zero Dart `jsonDecode`/`jsonEncode`
-///   GC churn**.
+///   identity across Day ↔ Night, 2D ↔ 3D, or POI/filter updates — guaranteeing
+///   **zero style reload and zero flash**.
+/// - Loads three split `.geojson.gz` base assets (`leonida_base`,
+///   `leonida_buildings`, `leonida_labels`) in parallel and streams them
+///   straight into MapLibre via [StyleSources.updateGeoJsonData].
+/// - Renders all POIs, native clusters, selected highlight, and custom user
+///   pins **100% on the GPU** via MapLibre GeoJSON sources + `@3x` high-DPI
+///   sprites (zero Flutter `WidgetLayer` overlays).
+/// - Uses genuine 44dp logical-pixel hit-testing (`QueryGeometry.rect`) across
+///   Web (2x/3x DPR) and iOS/Android with deterministic priority resolution and
+///   single-tap cluster expansion / stacked-coordinate leaf picking.
 class MapLibreGameMap extends StatefulWidget {
   final VectorMapSurfaceRequest request;
 
@@ -49,6 +54,8 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
   late final MapStyle _initialStyle;
   late final Future<({String base, String buildings, String labels})>
       _vectorDataFuture;
+  final Gta6PoiSpriteGenerator _spriteGenerator = Gta6PoiSpriteGenerator();
+
   String? _loadError;
   MapController? _mapController;
   StyleController? _styleController;
@@ -57,6 +64,9 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
   late bool _is3d;
   late VectorMapCameraState _currentCamera;
   int _modeSequence = 0;
+  int _poiSyncSequence = 0;
+  int _customPinSyncSequence = 0;
+  bool _baseSpritesReady = false;
 
   @override
   VectorMapCameraState get currentCamera => _currentCamera;
@@ -126,7 +136,18 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
 
   Future<void> _hydrateStyleSources(StyleController style) async {
     try {
-      final pack = await _vectorDataFuture;
+      _spriteGenerator.reset();
+      _baseSpritesReady = false;
+
+      // Load vector geometry and pre-register @3x POI sprites in parallel so
+      // sprites are guaranteed resident before the first POI GeoJSON push.
+      final packFuture = _vectorDataFuture;
+      final spriteFuture = _spriteGenerator.registerBaseSprites(
+        style,
+        manifest: widget.request.manifest,
+      );
+
+      final pack = await packFuture;
       if (!mounted || !identical(_styleController, style)) return;
       await Future.wait<void>(<Future<void>>[
         style.sources.updateGeoJsonData(
@@ -143,6 +164,17 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
         ),
       ]);
       if (!mounted || !identical(_styleController, style)) return;
+
+      await spriteFuture;
+      if (!mounted || !identical(_styleController, style)) return;
+      _baseSpritesReady = true;
+
+      await Future.wait<void>(<Future<void>>[
+        _syncPoiSources(style, widget.request.pois),
+        _syncCustomPinSource(style, widget.request.customPins),
+      ]);
+      if (!mounted || !identical(_styleController, style)) return;
+
       await Gta6MapStyleBuilder.applyToStyleController(
         style,
         theme: _activeTheme,
@@ -156,6 +188,67 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
     }
   }
 
+  Future<void> _syncPoiSources(
+    StyleController style,
+    List<VectorMapPoiData> pois,
+  ) async {
+    final seq = ++_poiSyncSequence;
+    // Always await lazy sprite generation (_noted / selected_found / OTA kinds)
+    // strictly before pushing GeoJSON so MapLibre never logs missing images.
+    await _spriteGenerator.ensureSpritesForPois(style, pois);
+    if (!mounted ||
+        !identical(_styleController, style) ||
+        seq != _poiSyncSequence) {
+      return;
+    }
+
+    final featuredPoi = Gta6PoiGeoJsonBuilder.resolveFeaturedPoi(pois);
+    final clusteredJson = Gta6PoiGeoJsonBuilder.buildClusteredPoisGeoJson(
+      pois: pois,
+      projection: widget.request.projection,
+      excludedFeaturedId: featuredPoi?.id,
+    );
+    final selectedJson = Gta6PoiGeoJsonBuilder.buildSelectedPoiGeoJson(
+      featuredPoi: featuredPoi,
+      projection: widget.request.projection,
+    );
+
+    await Future.wait<void>(<Future<void>>[
+      style.sources.updateGeoJsonData(
+        Gta6StyleIds.poisSourceId,
+        GeoJsonData.text(clusteredJson),
+      ),
+      style.sources.updateGeoJsonData(
+        Gta6StyleIds.poiSelectedSourceId,
+        GeoJsonData.text(selectedJson),
+      ),
+    ]);
+  }
+
+  Future<void> _syncCustomPinSource(
+    StyleController style,
+    List<VectorMapCustomPinData> customPins,
+  ) async {
+    final seq = ++_customPinSyncSequence;
+    // Refinement #2: always await custom pin sprite registration strictly
+    // before updating `gta6_custom_pins_source`.
+    await _spriteGenerator.ensureSpritesForCustomPins(style, customPins);
+    if (!mounted ||
+        !identical(_styleController, style) ||
+        seq != _customPinSyncSequence) {
+      return;
+    }
+
+    final pinsJson = Gta6PoiGeoJsonBuilder.buildCustomPinsGeoJson(
+      pins: customPins,
+      projection: widget.request.projection,
+    );
+    await style.sources.updateGeoJsonData(
+      Gta6StyleIds.customPinsSourceId,
+      GeoJsonData.text(pinsJson),
+    );
+  }
+
   @override
   void didUpdateWidget(covariant MapLibreGameMap oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -167,6 +260,181 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
     if (modeChanged) {
       unawaited(set3dMode(widget.request.is3d));
     }
+
+    final style = _styleController;
+    if (style != null && _baseSpritesReady) {
+      if (!listEquals(oldWidget.request.pois, widget.request.pois)) {
+        unawaited(_syncPoiSources(style, widget.request.pois));
+      }
+      if (!listEquals(oldWidget.request.customPins, widget.request.customPins)) {
+        unawaited(_syncCustomPinSource(style, widget.request.customPins));
+      }
+    }
+  }
+
+  Future<void> _handleMapClick(MapEventClick event) async {
+    final controller = _mapController;
+    if (controller != null) {
+      // Genuine 44×44 logical-pixel (dp) touch query box across Web & Mobile HiDPI.
+      final hitRect = Rect.fromCenter(
+        center: event.screenPoint,
+        width: Gta6PoiHitResolver.kMobileTouchTargetDp,
+        height: Gta6PoiHitResolver.kMobileTouchTargetDp,
+      );
+      try {
+        final rendered = await controller.queryRenderedFeatures(
+          QueryGeometry.rect(hitRect),
+          layerIds: Gta6PoiHitResolver.interactiveLayerIds,
+        );
+        if (!mounted) return;
+
+        if (rendered.isNotEmpty) {
+          final candidates = <PoiHitCandidate>[];
+          for (final feature in rendered) {
+            final layerId = feature.layerId;
+            if (layerId == null) continue;
+            double distPx = 0.0;
+            double? screenX;
+            double? screenY;
+            double? lon;
+            double? lat;
+            final geom = feature.geometry;
+            if (geom is Point) {
+              lon = geom.position.x;
+              lat = geom.position.y;
+              try {
+                final featScreen = controller.toScreenLocation(
+                  Geographic(lon: lon, lat: lat),
+                );
+                screenX = featScreen.dx;
+                screenY = featScreen.dy;
+                distPx = (featScreen - event.screenPoint).distance;
+              } catch (_) {
+                distPx = 0.0;
+              }
+            }
+            candidates.add(
+              PoiHitCandidate(
+                layerId: layerId,
+                properties: feature.properties,
+                screenDistancePx: distPx,
+                screenX: screenX,
+                screenY: screenY,
+                lon: lon,
+                lat: lat,
+              ),
+            );
+          }
+
+          final resolution = Gta6PoiHitResolver.resolve(candidates);
+          switch (resolution) {
+            case PoiTapSelected(:final poiId):
+              widget.request.onPoiTap?.call(poiId);
+              return;
+            case PoiTapCustomPin(:final pinId):
+              widget.request.onCustomPinTap?.call(pinId);
+              return;
+            case PoiTapIndividual(:final poiId):
+              widget.request.onPoiTap?.call(poiId);
+              return;
+            case PoiTapStacked(:final poiIds):
+              widget.request.onStackedPoisTap?.call(poiIds);
+              return;
+            case PoiTapCluster(:final clusterId, :final lon, :final lat):
+              await _handleClusterTap(
+                controller,
+                clusterId: clusterId,
+                fallbackPoint: (lon != null && lat != null)
+                    ? Geographic(lon: lon, lat: lat)
+                    : event.point,
+              );
+              return;
+            case PoiTapEmpty():
+              break;
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          debugPrint('[MapLibre][HitTest] Query error: $e');
+        }
+      }
+    }
+
+    if (!event.point.lon.isFinite || !event.point.lat.isFinite) return;
+    final game = widget.request.projection.geographicToGame(event.point);
+    if (!game.gameX.isFinite || !game.gameY.isFinite) return;
+    widget.request.onTapGameCoords?.call(game.gameX, game.gameY);
+  }
+
+  Future<void> _handleClusterTap(
+    MapController controller, {
+    required int clusterId,
+    required Geographic fallbackPoint,
+  }) async {
+    final currentZoom = controller.camera?.zoom ?? _currentCamera.zoom;
+    double? expansionZoom;
+    try {
+      expansionZoom = await controller.getClusterExpansionZoom(
+        Gta6StyleIds.poisSourceId,
+        clusterId,
+      );
+    } catch (_) {
+      expansionZoom = null;
+    }
+    if (!mounted) return;
+
+    // Refinement #4: Stacked coordinates at/near maxZoom never dead-end or hide
+    // leaves #2+ — inspect leaves and open detail (1) or compact picker (2+).
+    if (Gta6ClusterZoomMath.shouldInspectStackedLeaves(
+      currentZoom: currentZoom,
+      reportedExpansionZoom: expansionZoom,
+      maxZoom: widget.request.maxZoom,
+    )) {
+      try {
+        final leaves = await controller.getClusterLeaves(
+          Gta6StyleIds.poisSourceId,
+          clusterId,
+          limit: 25,
+        );
+        if (!mounted) return;
+        final leafIds = <String>[];
+        final seen = <String>{};
+        for (final leaf in leaves) {
+          final id = leaf.properties['id']?.toString();
+          if (id != null && id.isNotEmpty && seen.add(id)) {
+            leafIds.add(id);
+          }
+        }
+        if (leafIds.length == 1) {
+          widget.request.onPoiTap?.call(leafIds.first);
+          return;
+        }
+        if (leafIds.length >= 2) {
+          widget.request.onStackedPoisTap?.call(leafIds);
+          return;
+        }
+      } catch (_) {
+        // Fall through to zoom animation if leaf query fails.
+      }
+    }
+
+    // Refinement #5: Guarantee single-tap cluster break above boundary rounding.
+    final targetZoom = Gta6ClusterZoomMath.computeExpansionZoom(
+      currentZoom: currentZoom,
+      reportedExpansionZoom: expansionZoom,
+      minZoom: widget.request.minZoom,
+      maxZoom: widget.request.maxZoom,
+    );
+    await controller.animateCamera(
+      CameraUpdate.position(
+        center: fallbackPoint,
+        zoom: targetZoom,
+      ),
+      animation: const CameraAnimation.ease(
+        duration: Duration(milliseconds: 380),
+        curve: Curves.easeOutCubic,
+      ),
+    );
   }
 
   @override
@@ -406,19 +674,6 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
       widget.request.initialCenterY,
     );
 
-    final widgetMarkers = widget.request.markers
-        .map(
-          (m) => Marker(
-            point: widget.request.projection.gameToGeographic(
-              m.gameX,
-              m.gameY,
-            ),
-            size: Size.square(m.size),
-            child: m.child,
-          ),
-        )
-        .toList(growable: false);
-
     return ColoredBox(
       color: palette.ocean,
       child: MapLibreMap(
@@ -454,24 +709,20 @@ class _MapLibreGameMapState extends State<MapLibreGameMap>
         },
         onCameraMove: (event) => _handleCameraPosition(event.camera),
         onCameraMoveEnd: (event) => _handleCameraPosition(event.camera),
-        onClick: (event) {
+        onClick: (event) => unawaited(_handleMapClick(event)),
+        onLongClick: (event) {
           if (!event.point.lon.isFinite || !event.point.lat.isFinite) return;
           final game = widget.request.projection.geographicToGame(event.point);
           if (!game.gameX.isFinite || !game.gameY.isFinite) return;
-          widget.request.onTapGameCoords?.call(game.gameX, game.gameY);
+          widget.request.onLongPressGameCoords?.call(game.gameX, game.gameY);
         },
         onError: (event) {
           if (kDebugMode) {
             debugPrint('[MapLibre][${widget.request.gameId}] $event');
           }
         },
-        children: [
-          if (widgetMarkers.isNotEmpty)
-            WidgetLayer(
-              allowInteraction: true,
-              markers: widgetMarkers,
-            ),
-        ],
+        // 100% GPU-native POI/cluster/custom-pin rendering: zero WidgetLayer!
+        children: const <Widget>[],
       ),
     );
   }

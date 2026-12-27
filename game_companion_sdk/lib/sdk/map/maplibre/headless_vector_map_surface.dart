@@ -7,10 +7,10 @@ import 'vector_map_viewport.dart';
 /// used automatically when running under `flutter_test` (where no native
 /// WebGL/OpenGL MapLibre platform view is registered).
 ///
-/// Spatially projects interactive POI and custom-pin markers relative to the
-/// current camera center & zoom, preventing overlap in multi-marker widget
-/// tests, and faithfully tracks zoom clamping, Day/Night theme, 2D/3D pitch
-/// and bearing transitions, recenter, resetNorth, and tap events.
+/// Spatially projects interactive GPU POI and custom-pin descriptors relative
+/// to the current camera center & zoom, preventing overlap in multi-marker
+/// widget tests, and faithfully tracks zoom clamping, Day/Night theme, 2D/3D
+/// pitch and bearing transitions, recenter, resetNorth, tap, and long-press.
 class HeadlessVectorMapSurface extends StatefulWidget {
   final VectorMapSurfaceRequest request;
 
@@ -126,13 +126,131 @@ class _HeadlessVectorMapSurfaceState extends State<HeadlessVectorMapSurface>
     widget.request.onCameraChanged?.call(_camera);
   }
 
+  Widget _buildPoiHitWidget(VectorMapPoiData poi) {
+    final isFeatured = poi.isFeatured;
+    return GestureDetector(
+      key: Key('map_marker_${poi.id}'),
+      onTap: () => widget.request.onPoiTap?.call(poi.id),
+      child: Opacity(
+        opacity: poi.isCollected && !isFeatured ? 0.45 : 1.0,
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                color: poi.color,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white,
+                  width: isFeatured ? 3.0 : 2.0,
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  poi.icon,
+                  key: poi.isShaking
+                      ? Key('shaking_marker_icon_${poi.id}')
+                      : null,
+                  color: Colors.white,
+                  size: isFeatured ? 22.0 : 18.0,
+                ),
+              ),
+            ),
+            if (poi.isCollected)
+              Container(
+                decoration: const BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
+                padding: const EdgeInsets.all(2),
+                child: const Icon(
+                  Icons.check,
+                  size: 12,
+                  color: Colors.white,
+                ),
+              ),
+            if (poi.hasPersonalNote)
+              Positioned(
+                top: -2,
+                right: -2,
+                child: Container(
+                  key: Key('poi_note_indicator_${poi.id}'),
+                  decoration: const BoxDecoration(
+                    color: Colors.amber,
+                    shape: BoxShape.circle,
+                  ),
+                  padding: const EdgeInsets.all(1),
+                  child: const Icon(
+                    Icons.note_alt_outlined,
+                    size: 10,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCustomPinHitWidget(VectorMapCustomPinData pin) {
+    return GestureDetector(
+      key: ValueKey<String>('custom_pin_marker_${pin.id}'),
+      onTap: () => widget.request.onCustomPinTap?.call(pin.id),
+      child: Container(
+        decoration: BoxDecoration(
+          color: pin.color,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.0),
+        ),
+        child: Center(
+          child: Icon(pin.icon, color: Colors.white, size: 18.0),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = Gta6MapPalette.forTheme(widget.request.theme);
+    // Keep headless widget tree lean when rendering 3,000+ bundled POIs in E2E
+    // tests by capping projected test markers to the nearest 80 around camera
+    // (always preserving featured/selected/noted POIs first).
+    final allPois = widget.request.pois;
+    final List<VectorMapPoiData> visiblePois;
+    if (allPois.length <= 80) {
+      visiblePois = allPois;
+    } else {
+      final featured = <VectorMapPoiData>[];
+      final rest = <VectorMapPoiData>[];
+      for (final poi in allPois) {
+        if (poi.isFeatured || poi.hasPersonalNote) {
+          featured.add(poi);
+        } else {
+          rest.add(poi);
+        }
+      }
+      rest.sort((a, b) {
+        final da = math.pow(a.gameX - _camera.gameX, 2) +
+            math.pow(a.gameY - _camera.gameY, 2);
+        final db = math.pow(b.gameX - _camera.gameX, 2) +
+            math.pow(b.gameY - _camera.gameY, 2);
+        return da.compareTo(db);
+      });
+      visiblePois = <VectorMapPoiData>[
+        ...rest.take(math.max(0, 80 - featured.length)),
+        ...featured,
+      ];
+    }
+
     return GestureDetector(
       key: ValueKey<String>('headless_vector_map_${widget.request.gameId}'),
       behavior: HitTestBehavior.opaque,
       onTap: () => widget.request.onTapGameCoords?.call(
+        _camera.gameX,
+        _camera.gameY,
+      ),
+      onLongPress: () => widget.request.onLongPressGameCoords?.call(
         _camera.gameX,
         _camera.gameY,
       ),
@@ -149,24 +267,40 @@ class _HeadlessVectorMapSurfaceState extends State<HeadlessVectorMapSurface>
             // Mild scale factor keeping Leonida markers separated and hit-testable
             // within test viewports without pushing nearby POIs off-screen.
             final pixelsPerMeter = 0.03 * math.pow(1.15, _camera.zoom - 14.0);
+
+            double leftFor(double gx, double size) =>
+                (cx + (gx - _camera.gameX) * pixelsPerMeter - size / 2).clamp(
+                  12.0,
+                  math.max(12.0, width - size - 12.0),
+                );
+            double topFor(double gy, double size) =>
+                (cy - (gy - _camera.gameY) * pixelsPerMeter - size / 2).clamp(
+                  72.0,
+                  math.max(72.0, height - size - 72.0),
+                );
+
             return Stack(
               children: [
+                for (final poi in visiblePois)
+                  Positioned(
+                    left: leftFor(poi.gameX, poi.isFeatured ? 44.0 : 36.0),
+                    top: topFor(poi.gameY, poi.isFeatured ? 44.0 : 36.0),
+                    width: poi.isFeatured ? 44.0 : 36.0,
+                    height: poi.isFeatured ? 44.0 : 36.0,
+                    child: _buildPoiHitWidget(poi),
+                  ),
+                for (final pin in widget.request.customPins)
+                  Positioned(
+                    left: leftFor(pin.gameX, 40.0),
+                    top: topFor(pin.gameY, 40.0),
+                    width: 40.0,
+                    height: 40.0,
+                    child: _buildCustomPinHitWidget(pin),
+                  ),
                 for (final marker in widget.request.markers)
                   Positioned(
-                    left: (cx +
-                            (marker.gameX - _camera.gameX) * pixelsPerMeter -
-                            marker.size / 2)
-                        .clamp(
-                          12.0,
-                          math.max(12.0, width - marker.size - 12.0),
-                        ),
-                    top: (cy -
-                            (marker.gameY - _camera.gameY) * pixelsPerMeter -
-                            marker.size / 2)
-                        .clamp(
-                          72.0,
-                          math.max(72.0, height - marker.size - 72.0),
-                        ),
+                    left: leftFor(marker.gameX, marker.size),
+                    top: topFor(marker.gameY, marker.size),
                     width: marker.size,
                     height: marker.size,
                     child: marker.child,

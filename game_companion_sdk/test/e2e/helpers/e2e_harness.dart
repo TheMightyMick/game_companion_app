@@ -13,12 +13,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Standard E2E logical viewport (800x1200) preventing 600px vertical sheet/detail clipping.
 const Size kE2eViewportSize = Size(800, 1200);
 
-/// Isolated GTA VI POI fixture set for behavioral E2E tests while bundled
-/// `assets/data/gta6_map_pois.json` is intentionally empty (`[]`) pending
-/// final base-map coordinate alignment.
+/// Isolated GTA VI POI fixture set for deterministic behavioral E2E tests.
 const List<Map<String, dynamic>> kTestGta6Pois = [
   {
-    'id': 'vc_workshop_ocean_beach',
+    'id': 'pay-n-spray-012',
     'name': 'Ocean Beach Customs',
     'category': 'shops_customization',
     'subCategory': 'vehicle_workshops',
@@ -62,7 +60,7 @@ const List<Map<String, dynamic>> kTestGta6Pois = [
     'region': 'Vice City',
   },
   {
-    'id': 'vc_spawn_banshee_gts',
+    'id': 'vehicle-request-012',
     'name': 'Starfish Island VIP Valet (Banshee GTS)',
     'category': 'rare_spawns',
     'subCategory': 'vehicle_spawns',

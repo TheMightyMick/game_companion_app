@@ -34,10 +34,35 @@ double _signedArea(List<Object?> ring) {
 
 void main() {
   group('Real Leonida Split Vector Assets, Alignment & Repo Invariants', () {
-    test('assets/data/gta6_map_pois.json remains strictly empty ([]) and Milestone 1 placeholders are retired', () {
+    test('assets/data/gta6_map_pois.json contains verified CC BY 4.0 Leonida POIs across all 5 categories and Milestone 1 placeholders are retired', () {
       final raw =
           File('assets/data/gta6_map_pois.json').readAsStringSync().trim();
-      expect(raw, '[]');
+      final decoded = (jsonDecode(raw) as List<dynamic>)
+          .cast<Map<String, dynamic>>();
+      expect(decoded.length, greaterThanOrEqualTo(3500));
+
+      final categories = decoded.map((p) => p['category'] as String).toSet();
+      final subcategories =
+          decoded.map((p) => p['subCategory'] as String).toSet();
+      expect(
+        categories,
+        containsAll([
+          'shops_customization',
+          'safehouses_properties',
+          'activities',
+          'collectibles_secrets',
+          'rare_spawns',
+        ]),
+      );
+      expect(subcategories.length, greaterThanOrEqualTo(15));
+
+      final cfg = GameRegistry().getGame('gta6')!.mapConfig!;
+      for (final poi in decoded) {
+        final gx = (poi['gameX'] as num).toDouble();
+        final gy = (poi['gameY'] as num).toDouble();
+        expect(gx, inInclusiveRange(cfg.baseMapLeftX!, cfg.baseMapRightX!));
+        expect(gy, inInclusiveRange(cfg.baseMapBottomY!, cfg.baseMapTopY!));
+      }
 
       expect(
         File('assets/data/gta6_vector_prototype.geojson').existsSync(),

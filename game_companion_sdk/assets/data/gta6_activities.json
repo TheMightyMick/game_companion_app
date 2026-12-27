@@ -14,9 +14,9 @@
     "price": 2500,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_race_ocean_sprint",
+    "relatedPoiId": "drone-race-031",
     "locationPoiIds": [
-      "vc_race_ocean_sprint"
+      "drone-race-031"
     ],
     "spawnLocations": [
       "Ocean Drive Midnight Circuit (Vice City)"
@@ -46,9 +46,9 @@
     "price": 1000,
     "currency": "USD",
     "region": "Ambrosia",
-    "relatedPoiId": "amb_race_dirt_oval",
+    "relatedPoiId": "race-024",
     "locationPoiIds": [
-      "amb_race_dirt_oval"
+      "race-024"
     ],
     "spawnLocations": [
       "Ambrosia Red-Clay Rally (Ambrosia)"
@@ -78,10 +78,10 @@
     "price": null,
     "currency": "USD",
     "region": "Grassrivers",
-    "relatedPoiId": "gr_activity_airboat_tour",
+    "relatedPoiId": "gang-operation-041",
     "locationPoiIds": [
-      "gr_activity_airboat_tour",
-      "gr_spawn_airboat_pro"
+      "gang-operation-041",
+      "standout-vehicle-070"
     ],
     "spawnLocations": [
       "Grassrivers Smuggler Airboat Run",
@@ -104,7 +104,7 @@
     "subCategory": "Mini-Games",
     "stats": {
       "Difficulty": 0.52,
-      "Payout Rating": 0.80,
+      "Payout Rating": 0.8,
       "Crates": 6
     },
     "description": "Scuba recovery mini-game locating six sunken cargo containers scattered across colorful coral reefs and kelp trenches.",
@@ -112,9 +112,9 @@
     "price": 500,
     "currency": "USD",
     "region": "Leonida Keys",
-    "relatedPoiId": "lk_activity_reef_dive",
+    "relatedPoiId": "fishing-033",
     "locationPoiIds": [
-      "lk_activity_reef_dive"
+      "fishing-033"
     ],
     "spawnLocations": [
       "Keys Reef Salvage Dive (Leonida Keys)"
@@ -136,7 +136,7 @@
     "subCategory": "Time Trials",
     "stats": {
       "Difficulty": 0.84,
-      "Payout Rating": 0.90,
+      "Payout Rating": 0.9,
       "Target Time": "1m 48s"
     },
     "description": "Point-to-point solo speed run from Ocean Beach across three bay bridges to Downtown Vice before the par timer expires.",
@@ -144,9 +144,9 @@
     "price": null,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_race_ocean_sprint",
+    "relatedPoiId": "drone-race-031",
     "locationPoiIds": [
-      "vc_race_ocean_sprint"
+      "drone-race-031"
     ],
     "spawnLocations": [
       "Ocean Drive Midnight Circuit Hub (Vice City)"
@@ -176,10 +176,10 @@
     "price": null,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_pickup_heavy_sniper",
+    "relatedPoiId": "weapon-spawn-011",
     "locationPoiIds": [
-      "pg_pickup_heavy_sniper",
-      "pg_safehouse_motel"
+      "weapon-spawn-011",
+      "garage-004"
     ],
     "spawnLocations": [
       "Port Gellhorn Cargo Terminal",
@@ -210,9 +210,9 @@
     "price": null,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_challenge_pier_jump",
+    "relatedPoiId": "stunt-jump-092",
     "locationPoiIds": [
-      "vc_challenge_pier_jump"
+      "stunt-jump-092"
     ],
     "spawnLocations": [
       "Vice Pier Causeway Mega-Jump (Vice City)"
@@ -242,10 +242,10 @@
     "price": null,
     "currency": "USD",
     "region": "Mount Kalaga National Park",
-    "relatedPoiId": "mk_challenge_canyon_wingsuit",
+    "relatedPoiId": "stunt-jump-003",
     "locationPoiIds": [
-      "mk_challenge_canyon_wingsuit",
-      "mk_spawn_seaplane"
+      "stunt-jump-003",
+      "standout-vehicle-003"
     ],
     "spawnLocations": [
       "Mount Kalaga Ridge Thread",

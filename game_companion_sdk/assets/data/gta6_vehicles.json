@@ -15,10 +15,10 @@
     "price": 1850000,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_spawn_banshee_gts",
+    "relatedPoiId": "vehicle-request-012",
     "locationPoiIds": [
-      "vc_spawn_banshee_gts",
-      "vc_workshop_ocean_beach"
+      "vehicle-request-012",
+      "pay-n-spray-012"
     ],
     "spawnLocations": [
       "Starfish Island Plaza VIP Valet Bay",
@@ -50,10 +50,10 @@
     "price": 965000,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_workshop_ocean_beach",
+    "relatedPoiId": "pay-n-spray-012",
     "locationPoiIds": [
-      "vc_workshop_ocean_beach",
-      "vc_spawn_banshee_gts"
+      "pay-n-spray-012",
+      "vehicle-request-012"
     ],
     "spawnLocations": [
       "Ocean Beach Boulevard",
@@ -77,7 +77,7 @@
     "stats": {
       "Speed": 0.88,
       "Acceleration": 0.86,
-      "Braking": 0.80,
+      "Braking": 0.8,
       "Handling": 0.84
     },
     "description": "Mid-engine Leonida sports coupe balancing daily-driver agility with aggressive track-day aerodynamics.",
@@ -85,10 +85,10 @@
     "price": 1240000,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_workshop_industrial",
+    "relatedPoiId": "vehicle-mod-shop-004",
     "locationPoiIds": [
-      "pg_workshop_industrial",
-      "vc_workshop_ocean_beach"
+      "vehicle-mod-shop-004",
+      "pay-n-spray-012"
     ],
     "spawnLocations": [
       "Gellhorn Torque & Fabrication",
@@ -113,16 +113,16 @@
       "Speed": 0.86,
       "Acceleration": 0.85,
       "Braking": 0.82,
-      "Handling": 0.90
+      "Handling": 0.9
     },
     "description": "Open-top coastal roadster tuned for crisp turn-in through the palm-lined avenues of Vice City and the Keys.",
     "thumbnailUrl": "",
     "price": 1120000,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_workshop_ocean_beach",
+    "relatedPoiId": "pay-n-spray-012",
     "locationPoiIds": [
-      "vc_workshop_ocean_beach"
+      "pay-n-spray-012"
     ],
     "spawnLocations": [
       "Ocean Beach Hotel Valet",
@@ -154,9 +154,9 @@
     "price": 745000,
     "currency": "USD",
     "region": "Port Gellhorn",
-    "relatedPoiId": "pg_workshop_industrial",
+    "relatedPoiId": "vehicle-mod-shop-004",
     "locationPoiIds": [
-      "pg_workshop_industrial"
+      "vehicle-mod-shop-004"
     ],
     "spawnLocations": [
       "Port Gellhorn Industrial Boulevard",
@@ -188,10 +188,10 @@
     "price": 415000,
     "currency": "USD",
     "region": "Ambrosia",
-    "relatedPoiId": "amb_property_ranch",
+    "relatedPoiId": "landmark-025",
     "locationPoiIds": [
-      "amb_property_ranch",
-      "pg_workshop_industrial"
+      "landmark-025",
+      "vehicle-mod-shop-004"
     ],
     "spawnLocations": [
       "Ambrosia Town Square",
@@ -223,10 +223,10 @@
     "price": 345000,
     "currency": "USD",
     "region": "Ambrosia",
-    "relatedPoiId": "amb_race_dirt_oval",
+    "relatedPoiId": "race-024",
     "locationPoiIds": [
-      "amb_race_dirt_oval",
-      "pg_workshop_industrial"
+      "race-024",
+      "vehicle-mod-shop-004"
     ],
     "spawnLocations": [
       "Ambrosia Red-Clay Rally Paddock",
@@ -249,7 +249,7 @@
     "subCategory": "Boats & Airboats",
     "stats": {
       "Speed": 0.74,
-      "Acceleration": 0.80,
+      "Acceleration": 0.8,
       "Braking": 0.55,
       "Handling": 0.79
     },
@@ -258,10 +258,10 @@
     "price": 290000,
     "currency": "USD",
     "region": "Grassrivers",
-    "relatedPoiId": "gr_spawn_airboat_pro",
+    "relatedPoiId": "standout-vehicle-070",
     "locationPoiIds": [
-      "gr_spawn_airboat_pro",
-      "gr_activity_airboat_tour"
+      "standout-vehicle-070",
+      "gang-operation-041"
     ],
     "spawnLocations": [
       "Everglades Airboat Mooring (Grassrivers)",
@@ -293,10 +293,10 @@
     "price": 976000,
     "currency": "USD",
     "region": "Vice City",
-    "relatedPoiId": "vc_challenge_pier_jump",
+    "relatedPoiId": "stunt-jump-092",
     "locationPoiIds": [
-      "vc_challenge_pier_jump",
-      "vc_workshop_ocean_beach"
+      "stunt-jump-092",
+      "pay-n-spray-012"
     ],
     "spawnLocations": [
       "Vice Pier Causeway",
@@ -328,10 +328,10 @@
     "price": 520000,
     "currency": "USD",
     "region": "Mount Kalaga National Park",
-    "relatedPoiId": "mk_spawn_seaplane",
+    "relatedPoiId": "standout-vehicle-003",
     "locationPoiIds": [
-      "mk_spawn_seaplane",
-      "lk_safehouse_stilt_house"
+      "standout-vehicle-003",
+      "garage-015"
     ],
     "spawnLocations": [
       "Lake Kalaga Northern Seaplane Dock",
